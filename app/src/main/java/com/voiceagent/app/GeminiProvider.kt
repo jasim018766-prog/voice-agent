@@ -8,11 +8,18 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
-/** Google Gemini generateContent API with function calling. */
-class GeminiProvider(private val apiKey: String, model: String) : LlmProvider {
+/**
+ * Google Gemini generateContent API with function calling.
+ *
+ * Built for the free tier: every model has its own free quota, so when one runs out
+ * (HTTP 429) or is unavailable, the first request of a session falls back to the next model.
+ */
+class GeminiProvider(private val apiKey: String, preferredModel: String) : LlmProvider {
 
-    private val model = model.trim().ifEmpty { DEFAULT_MODEL }
+    private val models: List<String> =
+        (listOf(preferredModel.trim()).filter { it.isNotEmpty() } + FALLBACK_MODELS).distinct()
 
     override fun newSession(
         system: String,
@@ -30,6 +37,10 @@ class GeminiProvider(private val apiKey: String, model: String) : LlmProvider {
             JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system)))
         private val contents = JSONArray()
 
+        // Once a model answered, the rest of this session sticks to it (thought signatures
+        // in function-call turns are model specific).
+        private var activeModel: String? = null
+
         init {
             history.forEach { (role, text) ->
                 contents.put(textContent(if (role == "assistant") "model" else "user", text))
@@ -43,7 +54,7 @@ class GeminiProvider(private val apiKey: String, model: String) : LlmProvider {
                 .put("contents", contents)
                 .put("tools", TOOLS)
 
-            val response = post(body)
+            val response = callWithFallback(body)
             val candidate = response.optJSONArray("candidates")?.optJSONObject(0)
             val content = candidate?.optJSONObject("content")
             if (content == null) {
@@ -90,13 +101,36 @@ class GeminiProvider(private val apiKey: String, model: String) : LlmProvider {
             contents.put(JSONObject().put("role", "user").put("parts", parts))
         }
 
+        private suspend fun callWithFallback(body: JSONObject): JSONObject {
+            activeModel?.let { return post(it, body) }
+
+            val now = System.currentTimeMillis()
+            val candidates = models.filter { (blockedUntil[it] ?: 0L) <= now }.ifEmpty { models }
+            var lastError: ApiException? = null
+            for (model in candidates) {
+                try {
+                    val result = post(model, body)
+                    activeModel = model
+                    return result
+                } catch (e: ApiException) {
+                    when (e.code) {
+                        429, 503 -> blockedUntil[model] = System.currentTimeMillis() + 60_000
+                        403, 404 -> blockedUntil[model] = System.currentTimeMillis() + 10 * 60_000
+                        else -> throw e // e.g. invalid key (400/401): another model will not help
+                    }
+                    lastError = e
+                }
+            }
+            throw lastError ?: IOException("কোনো মডেল পাওয়া যায়নি")
+        }
+
         private fun textContent(role: String, text: String) =
             JSONObject()
                 .put("role", role)
                 .put("parts", JSONArray().put(JSONObject().put("text", text)))
     }
 
-    private suspend fun post(body: JSONObject): JSONObject = withContext(Dispatchers.IO) {
+    private suspend fun post(model: String, body: JSONObject): JSONObject = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
             .header("x-goog-api-key", apiKey)
@@ -111,7 +145,7 @@ class GeminiProvider(private val apiKey: String, model: String) : LlmProvider {
                 } catch (e: Exception) {
                     text
                 }
-                throw ApiException(response.code, "Gemini API ${response.code}: $detail")
+                throw ApiException(response.code, "Gemini API ${response.code} ($model): $detail")
             }
             JSONObject(text)
         }
@@ -120,7 +154,17 @@ class GeminiProvider(private val apiKey: String, model: String) : LlmProvider {
     companion object {
         const val DEFAULT_MODEL = "gemini-3.8-flash"
 
-        /** Same tool list as Claude's, converted to Gemini's functionDeclarations format. */
+        /** Models listed as free-tier by Google; each has its own quota. */
+        private val FALLBACK_MODELS = listOf(
+            "gemini-3.8-flash",
+            "gemini-3.6-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite"
+        )
+
+        private val blockedUntil = ConcurrentHashMap<String, Long>()
+
+        /** Same tool list as before, converted to Gemini's functionDeclarations format. */
         private val TOOLS: JSONArray by lazy {
             val declarations = JSONArray()
             for (i in 0 until PhoneTools.specs.length()) {

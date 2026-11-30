@@ -16,8 +16,8 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * The "hands" of the agent: every action Claude can take on the phone.
- * Each tool returns a short plain-text result that is sent back to Claude.
+ * The "hands" of the agent: every action the AI can take on the phone.
+ * Each tool returns a short plain-text result that is sent back to the model.
  *
  * Risky actions (call, SMS) go through [confirm] first, so a mis-heard command
  * can never silently call or message someone.
@@ -158,7 +158,7 @@ class PhoneTools(
     private fun granted(permission: String) =
         ContextCompat.checkSelfPermission(ctx, permission) == PackageManager.PERMISSION_GRANTED
 
-    /** Returns a [Contact], a String message for Claude (ambiguous), or null (not found). */
+    /** Returns a [Contact], a String message for the model (ambiguous), or null (not found). */
     private fun resolve(query: String): Any? {
         val digits = query.count { it.isDigit() }
         if (digits >= 5) return Contact(query, query.filter { it.isDigit() || it == '+' })

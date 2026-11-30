@@ -29,9 +29,4 @@ internal val httpClient: OkHttpClient = OkHttpClient.Builder()
     .readTimeout(60, TimeUnit.SECONDS)
     .build()
 
-/** Picks the provider from the key format: Claude keys start with "sk-ant", Gemini keys with "AIza". */
-fun providerFor(apiKey: String, geminiModel: String): LlmProvider =
-    if (apiKey.startsWith("sk-ant")) ClaudeProvider(apiKey) else GeminiProvider(apiKey, geminiModel)
-
-fun providerName(apiKey: String): String =
-    if (apiKey.startsWith("sk-ant")) "Claude" else "Gemini"
+fun providerFor(apiKey: String, geminiModel: String): LlmProvider = GeminiProvider(apiKey, geminiModel)

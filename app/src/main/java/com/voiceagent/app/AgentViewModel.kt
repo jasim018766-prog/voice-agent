@@ -67,7 +67,7 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
     private fun refreshKeyState() {
         val key = store.apiKey
         hasApiKey = key.isNotBlank()
-        keyHint = if (key.isBlank()) "" else "${providerName(key)} key: …${key.takeLast(4)}"
+        keyHint = if (key.isBlank()) "" else "Gemini key: …${key.takeLast(4)}"
     }
 
     // ---------- UI actions ----------
@@ -122,7 +122,7 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
         messages += ChatMessage(true, userText)
         val key = store.apiKey
         if (key.isBlank()) {
-            addAssistant("আগে সেটিংসে গিয়ে API key দিন (Claude বা Gemini)।")
+            addAssistant("আগে সেটিংসে গিয়ে Gemini API key দিন।")
             status = Status.Idle
             return
         }
@@ -162,7 +162,7 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
                     "API key ঠিক নয়। সেটিংসে গিয়ে সঠিক key বসান।"
                 e.code == 403 -> "এই key দিয়ে অনুমতি নেই। key বা বিলিং/প্ল্যান চেক করুন।"
                 e.code == 404 -> "মডেলের নাম ঠিক নয়। সেটিংসে মডেলের নাম বদলে দেখুন।"
-                e.code == 429 -> "ব্যবহারের সীমা শেষ। একটু পরে আবার চেষ্টা করুন।"
+                e.code == 429 -> "ফ্রি ব্যবহারের সীমা শেষ (সব মডেলেই)। কিছুক্ষণ পরে বা কাল আবার চেষ্টা করুন।"
                 else -> "সমস্যা হয়েছে: $msg"
             }
         }

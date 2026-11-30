@@ -243,13 +243,13 @@ private fun SettingsDialog(
                 OutlinedTextField(
                     value = key,
                     onValueChange = { key = it },
-                    label = { Text(if (hasKey) "নতুন API key (ফাঁকা রাখলে আগেরটাই থাকবে)" else "Claude বা Gemini API key") },
+                    label = { Text(if (hasKey) "নতুন Gemini API key (ফাঁকা রাখলে আগেরটাই থাকবে)" else "Gemini API key (aistudio.google.com)") },
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = model,
                     onValueChange = { model = it },
-                    label = { Text("Gemini মডেল (শুধু Gemini key-র জন্য)") },
+                    label = { Text("প্রথমে চেষ্টার মডেল (সীমা শেষ হলে অন্যগুলো নিজেই চলবে)") },
                     singleLine = true
                 )
                 Text("ভয়েসের ভাষা", style = MaterialTheme.typography.labelLarge)

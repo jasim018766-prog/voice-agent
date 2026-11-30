@@ -1,11 +1,11 @@
 # VoiceAgent
 
-ভয়েস কমান্ড দিন, AI (Claude) আপনার ফোনের কাজ করে দেবে। Android (Kotlin + Jetpack Compose)।
+ভয়েস কমান্ড দিন, AI (Google Gemini) আপনার ফোনের কাজ করে দেবে। Android (Kotlin + Jetpack Compose)।
 
 ## কীভাবে কাজ করে
 
 1. **কান** – `SpeechRecognizer` (বাংলা/English) ভয়েস থেকে টেক্সট বানায়
-2. **মস্তিষ্ক** – Claude API (tool use) বুঝে কোন কাজ করতে হবে
+2. **মস্তিষ্ক** – Gemini API (function calling, ফ্রি টিয়ারে চলে) বুঝে কোন কাজ করতে হবে
 3. **হাত** – `PhoneTools.kt` ফোনে কাজটা করে
 4. **মুখ** – `TextToSpeech` উত্তর শোনায়
 
@@ -34,12 +34,12 @@ Android Studio-তে ফোল্ডারটা Open করুন, Gradle sync
 
 ## প্রথমবার ব্যবহার
 
-অ্যাপ খুললে সেটিংস আসবে: আপনার Claude API key বসান (console.anthropic.com থেকে), ভাষা বাছুন। key ফোনে এনক্রিপ্টেড থাকে। তারপর মাইক বাটন চেপে বলুন।
+অ্যাপ খুললে সেটিংস আসবে: আপনার Gemini API key বসান (aistudio.google.com থেকে ফ্রিতে নেওয়া যায়, ক্রেডিট কার্ড লাগে না), ভাষা বাছুন। key ফোনে এনক্রিপ্টেড থাকে। তারপর মাইক বাটন চেপে বলুন।
 
 ## নিরাপত্তা
 
 - কল ও এসএমএসের আগে সবসময় "নিশ্চিত করুন" ডায়ালগ আসে
-- এই ভার্সনে API key ব্যবহারকারী নিজে দেন। **Play Store-এ প্রকাশ করার আগে** একটা নিজস্ব backend বানান যেটা key ধরে রাখবে, অ্যাপের ভেতরে key রাখা যাবে না
+- এই ভার্সনে API key ব্যবহারকারী নিজে দেন। **Play Store-এ প্রকাশ করার আগে** একটা নিজস্ব backend বানান যেটা key ধরে রাখবে। ফ্রি টিয়ারে Google আপনার পাঠানো লেখা প্রোডাক্ট উন্নয়নে ব্যবহার করতে পারে, তাই সংবেদনশীল তথ্য (পাসওয়ার্ড, ব্যাংক ডিটেইল) বলবেন না
 
 ## পরের ধাপ (Roadmap)
 
@@ -54,8 +54,8 @@ Android Studio-তে ফোল্ডারটা Open করুন, Gradle sync
 ```
 app/src/main/java/com/voiceagent/app/
   MainActivity.kt     UI (Compose)
-  AgentViewModel.kt   এজেন্ট লুপ (Claude <-> টুল)
-  ClaudeClient.kt     API কল
+  AgentViewModel.kt   এজেন্ট লুপ (AI <-> টুল)
+  GeminiProvider.kt   Gemini API কল (ফ্রি মডেলের ফলব্যাকসহ)
   PhoneTools.kt       ফোনের কাজ ও টুলের তালিকা
   SpeechInput.kt      ভয়েস -> টেক্সট
   Speaker.kt          টেক্সট -> ভয়েস
