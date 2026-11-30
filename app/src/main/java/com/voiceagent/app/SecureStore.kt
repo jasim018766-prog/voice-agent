@@ -19,6 +19,11 @@ class SecureStore(context: Context) {
         get() = prefs.getString("api_key", "") ?: ""
         set(value) = prefs.edit().putString("api_key", value.trim()).apply()
 
+    /** Gemini model code, used only when the saved key is a Gemini key. */
+    var geminiModel: String
+        get() = prefs.getString("gemini_model", GeminiProvider.DEFAULT_MODEL) ?: GeminiProvider.DEFAULT_MODEL
+        set(value) = prefs.edit().putString("gemini_model", value.trim().ifEmpty { GeminiProvider.DEFAULT_MODEL }).apply()
+
     /** "bn-BD" or "en-US" */
     var language: String
         get() = prefs.getString("language", "bn-BD") ?: "bn-BD"

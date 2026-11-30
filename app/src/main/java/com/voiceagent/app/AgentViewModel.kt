@@ -9,8 +9,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
-import org.json.JSONArray
-import org.json.JSONObject
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -34,9 +32,12 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var hasApiKey by mutableStateOf(false)
         private set
+    var keyHint by mutableStateOf("")
+        private set
+    var geminiModel by mutableStateOf(GeminiProvider.DEFAULT_MODEL)
+        private set
 
     private val store = SecureStore(app)
-    private val client = ClaudeClient()
     private val speaker = Speaker(app)
     private val tools = PhoneTools(app) { ask -> confirm(ask) }
 
@@ -59,7 +60,14 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         language = store.language
-        hasApiKey = store.apiKey.isNotBlank()
+        geminiModel = store.geminiModel
+        refreshKeyState()
+    }
+
+    private fun refreshKeyState() {
+        val key = store.apiKey
+        hasApiKey = key.isNotBlank()
+        keyHint = if (key.isBlank()) "" else "${providerName(key)} key: …${key.takeLast(4)}"
     }
 
     // ---------- UI actions ----------
@@ -87,11 +95,13 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { runAgent(clean) }
     }
 
-    fun saveSettings(apiKey: String, lang: String) {
+    fun saveSettings(apiKey: String, lang: String, model: String) {
         if (apiKey.isNotBlank()) store.apiKey = apiKey
         store.language = lang
+        store.geminiModel = model
         language = lang
-        hasApiKey = store.apiKey.isNotBlank()
+        geminiModel = store.geminiModel
+        refreshKeyState()
     }
 
     fun answerConfirm(ok: Boolean) {
@@ -112,46 +122,24 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
         messages += ChatMessage(true, userText)
         val key = store.apiKey
         if (key.isBlank()) {
-            addAssistant("আগে সেটিংসে গিয়ে Claude API key দিন।")
+            addAssistant("আগে সেটিংসে গিয়ে API key দিন (Claude বা Gemini)।")
             status = Status.Idle
             return
         }
 
         status = Status.Thinking
         try {
-            val convo = JSONArray()
-            history.takeLast(MAX_HISTORY).forEach { (role, text) -> convo.put(textMessage(role, text)) }
-            convo.put(textMessage("user", userText))
+            val session = providerFor(key, store.geminiModel)
+                .newSession(systemPrompt(), history.takeLast(MAX_HISTORY), userText)
 
             var finalText = ""
             for (step in 0 until MAX_STEPS) {
-                val response = client.send(key, systemPrompt(), PhoneTools.specs, convo)
-                val content = response.getJSONArray("content")
-                convo.put(JSONObject().put("role", "assistant").put("content", content))
-
-                val spoken = StringBuilder()
-                val results = JSONArray()
-                for (i in 0 until content.length()) {
-                    val block = content.getJSONObject(i)
-                    when (block.getString("type")) {
-                        "text" -> spoken.append(block.getString("text"))
-                        "tool_use" -> {
-                            val output = tools.run(block.getString("name"), block.getJSONObject("input"))
-                            results.put(
-                                JSONObject()
-                                    .put("type", "tool_result")
-                                    .put("tool_use_id", block.getString("id"))
-                                    .put("content", output)
-                            )
-                        }
-                    }
-                }
-
-                if (results.length() == 0) {
-                    finalText = spoken.toString().trim()
+                val turn = session.generate()
+                if (turn.calls.isEmpty()) {
+                    finalText = turn.text.trim()
                     break
                 }
-                convo.put(JSONObject().put("role", "user").put("content", results))
+                session.addToolResults(turn.calls.map { call -> call to tools.run(call.name, call.args) })
             }
 
             if (finalText.isBlank()) finalText = "ঠিক আছে।"
@@ -160,18 +148,33 @@ class AgentViewModel(app: Application) : AndroidViewModel(app) {
             addAssistant(finalText)
             speaker.speak(finalText)
         } catch (e: Exception) {
-            addAssistant("সমস্যা হয়েছে: ${e.message}")
+            addAssistant(friendlyError(e))
         } finally {
             status = Status.Idle
         }
     }
 
+    private fun friendlyError(e: Exception): String {
+        if (e is ApiException) {
+            val msg = e.message.orEmpty()
+            return when {
+                e.code == 401 || (e.code == 400 && msg.contains("API key", ignoreCase = true)) ->
+                    "API key ঠিক নয়। সেটিংসে গিয়ে সঠিক key বসান।"
+                e.code == 403 -> "এই key দিয়ে অনুমতি নেই। key বা বিলিং/প্ল্যান চেক করুন।"
+                e.code == 404 -> "মডেলের নাম ঠিক নয়। সেটিংসে মডেলের নাম বদলে দেখুন।"
+                e.code == 429 -> "ব্যবহারের সীমা শেষ। একটু পরে আবার চেষ্টা করুন।"
+                else -> "সমস্যা হয়েছে: $msg"
+            }
+        }
+        if (e is java.net.UnknownHostException || e is java.net.SocketTimeoutException) {
+            return "ইন্টারনেট সংযোগ ঠিক আছে কিনা দেখুন।"
+        }
+        return "সমস্যা হয়েছে: ${e.message}"
+    }
+
     private fun addAssistant(text: String) {
         messages += ChatMessage(false, text)
     }
-
-    private fun textMessage(role: String, text: String) =
-        JSONObject().put("role", role).put("content", text)
 
     private fun systemPrompt(): String {
         val now = ZonedDateTime.now()

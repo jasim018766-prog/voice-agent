@@ -191,9 +191,11 @@ fun VoiceAgentScreen(vm: AgentViewModel = viewModel()) {
     if (showSettings) {
         SettingsDialog(
             currentLanguage = vm.language,
+            currentModel = vm.geminiModel,
+            keyHint = vm.keyHint,
             hasKey = vm.hasApiKey,
-            onSave = { key, lang ->
-                vm.saveSettings(key, lang)
+            onSave = { key, lang, model ->
+                vm.saveSettings(key, lang, model)
                 showSettings = false
             },
             onDismiss = { if (vm.hasApiKey) showSettings = false }
@@ -222,22 +224,32 @@ private fun Bubble(msg: ChatMessage) {
 @Composable
 private fun SettingsDialog(
     currentLanguage: String,
+    currentModel: String,
+    keyHint: String,
     hasKey: Boolean,
-    onSave: (String, String) -> Unit,
+    onSave: (String, String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var key by remember { mutableStateOf("") }
     var lang by remember { mutableStateOf(currentLanguage) }
+    var model by remember { mutableStateOf(currentModel) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("সেটিংস") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (hasKey) Text("সেভ করা: $keyHint", style = MaterialTheme.typography.bodyMedium)
                 OutlinedTextField(
                     value = key,
                     onValueChange = { key = it },
-                    label = { Text(if (hasKey) "নতুন Claude API key (ফাঁকা রাখলে আগেরটাই থাকবে)" else "Claude API key") },
+                    label = { Text(if (hasKey) "নতুন API key (ফাঁকা রাখলে আগেরটাই থাকবে)" else "Claude বা Gemini API key") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = model,
+                    onValueChange = { model = it },
+                    label = { Text("Gemini মডেল (শুধু Gemini key-র জন্য)") },
                     singleLine = true
                 )
                 Text("ভয়েসের ভাষা", style = MaterialTheme.typography.labelLarge)
@@ -248,7 +260,7 @@ private fun SettingsDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(key, lang) }, enabled = key.isNotBlank() || hasKey) { Text("সেভ") }
+            Button(onClick = { onSave(key, lang, model) }, enabled = key.isNotBlank() || hasKey) { Text("সেভ") }
         },
         dismissButton = {
             if (hasKey) TextButton(onClick = onDismiss) { Text("বাতিল") }
