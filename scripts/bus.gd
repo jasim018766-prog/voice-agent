@@ -49,6 +49,8 @@ func _ready() -> void:
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0, 0.95, 0)
 	can_sleep = false
+	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	linear_damp = 0.0
 	contact_monitor = true
 	max_contacts_reported = 4
 	var shape := BoxShape3D.new()
@@ -112,6 +114,9 @@ func reset_to(z: float) -> void:
 	angular_velocity = Vector3.ZERO
 	_last_velocity = Vector3.ZERO
 	global_transform = Transform3D(Basis(Vector3.UP, Road.yaw(z)), Road.point(z, 1.9, 0.15))
+	PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, global_transform)
+	PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, Vector3.ZERO)
+	PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3.ZERO)
 	damage = 0.0
 	handbrake = true
 	selector = 1

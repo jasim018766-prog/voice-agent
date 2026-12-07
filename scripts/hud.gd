@@ -40,7 +40,7 @@ var _touches := {}       # finger -> [id, last position]
 
 func _ready() -> void:
 	font = Lib.font()
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func t(key: String) -> String:

@@ -86,7 +86,7 @@ func _flush() -> void:
 # ---------- terrain and road ----------
 
 func _ground() -> void:
-	var grass := Lib.tex("grass", 5.0, Color(0.25, 0.42, 0.15), Color(0.85, 1.0, 0.75))
+	var grass := Lib.tex("grass", 5.0, Color(0.25, 0.42, 0.15), Color(0.55, 0.82, 0.4))
 	var bed := Lib.tex("soil", 6.0, Color(0.3, 0.25, 0.18))
 	var g := Road.GROUND - 1.0
 	var a := Road.START - 200.0

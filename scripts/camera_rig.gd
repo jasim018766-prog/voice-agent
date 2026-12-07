@@ -89,7 +89,7 @@ func _place(blend: float) -> void:
 		View.REAR:
 			cam.global_transform = Transform3D(turned.call(0.0, -0.12), b * Vector3(0, 3.1, -6.0))
 		View.SIDE:
-			_look_from(b * Vector3(13, 3.2, 1), b * Vector3(0, 1.7, 0))
+			_look_from(b * Vector3(8.2, 3.4, 5.5), b * Vector3(0, 1.8, -0.5))
 		View.FREE:
 			cam.global_transform = Transform3D(Basis.from_euler(Vector3(pitch, yaw + PI, 0)), free_pos)
 		_:

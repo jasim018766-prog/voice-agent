@@ -71,6 +71,7 @@ func _run() -> void:
 		b.reset_to(place[1])
 		rig.snap()
 		await _wait(2.0)
+		_report(place[0])
 		await _shot(place[0])
 	b.reset_to(900.0)
 	b.toggle_door()

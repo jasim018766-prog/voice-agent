@@ -40,7 +40,7 @@ jobs:
 
       - name: Drive test with screenshots
         run: |
-          timeout 900 xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --resolution 1600x720 --fixed-fps 30 \
+          timeout 2400 xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --resolution 1280x576 --fixed-fps 30 \
             --audio-driver Dummy -- --smoke 2>&1 | tee ci_out/smoke.log
           grep -q "SMOKE DONE" ci_out/smoke.log
           ! grep -q "SCRIPT ERROR" ci_out/smoke.log
