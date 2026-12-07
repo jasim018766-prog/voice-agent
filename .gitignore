@@ -1,9 +1,5 @@
-*.iml
-.gradle/
+.godot/
 build/
-local.properties
-.idea/
-.DS_Store
-*.apk
-*.jks
-*.keystore
+ci_out/
+assets/dl/
+*.import
