@@ -1,0 +1,50 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+shot 00_menu
+PASS daytime sky is neither black nor burnt out (0.69)
+PASS five cargo offers
+shot 01_office
+shot 02_moored
+waited 25 s: 376 frames, 6466 ms
+after 25 s full ahead: 10.2 kn, 61 m from berth, damage 0
+PASS ship leaves the berth undamaged
+waited 10 s: 151 frames, 2490 ms
+PASS port wheel turns to port
+shot 03_turning
+waited 12 s: 181 frames, 3080 ms
+PASS autopilot locks on the lane
+shot 04_open_sea
+shot 10_view_bridge
+shot 11_view_bow
+shot 12_view_side
+shot 13_view_drone
+shot 20_sunset
+shot 21_night
+shot 22_storm
+waited 10 s: 151 frames, 3143 ms
+10 s at x1000: 61.1 NM, cross track 0 m
+PASS time compression covers distance
+shot 23_chart
+shot 30_approach
+PASS pilot tug offered near port
+waited 14 s: 211 frames, 3574 ms
+shot 31_docking
+PASS voyage completes and pays
+shot 32_arrived
+shot 40_suez_tanker
+shot 41_hongkong_bulk
+PASS touching the telegraph orders full ahead
+PASS touching the telegraph orders stop
+PASS turning the wheel a quarter gives 15 degrees of rudder
+PASS midships button centres the rudder
+PASS switch navl
+PASS switch search
+PASS switch anchor
+PASS voyage survives saving and loading
+PASS running into the coast damages the hull (at 91.815 E)
+PASS stopping on the berth by hand earns the bonus
+draw calls=23
+SMOKE DONE failures=0
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2514)
