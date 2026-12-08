@@ -104,20 +104,12 @@ func _hull(colour: Color) -> void:
 			st.set_smooth_group(-1)
 			st.add_vertex(p)
 	st.generate_normals()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.45
-	m.metallic = 0.25
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var weather := Gradient.new()
-	weather.set_color(0, Color(0.78, 0.74, 0.7))
-	weather.set_color(1, Color.WHITE)
-	var tex := Lib.noise_tex(0.018, false, 256)
-	tex.color_ramp = weather
-	m.albedo_texture = tex
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3(1.0 / 40.0, 1.0 / 9.0, 1.0 / 40.0)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/steel.gdshader")
+	m.set_shader_parameter("vertex_paint", true)
+	m.set_shader_parameter("roughness_paint", 0.38)
+	m.set_shader_parameter("wear", 0.75)
+	Lib.rust_maps(m)
 	Lib.node(self, st.commit(), m, Vector3.ZERO)
 	var bulb := CapsuleMesh.new()
 	bulb.radius = 2.6
@@ -132,7 +124,7 @@ func _hull(colour: Color) -> void:
 		Lib.label(self, name + "\nCHATTOGRAM", Vector3(0, 5.0, length * 0.5 + 0.12), 1.5, Color.WHITE, 0.0)
 
 func _house(b: Lib.Batch) -> void:
-	var white := Lib.worn(Color(0.86, 0.87, 0.85), 11.0, 0.5, 0.12)
+	var white := Lib.worn(Color(0.78, 0.79, 0.76), 11.0, 0.45, 0.2)
 	var glass := Lib.mat(Color(0.03, 0.06, 0.09), 0.06, 0.7)
 	var rail := Lib.mat(Color(0.75, 0.76, 0.76), 0.5, 0.2)
 	var z := length * 0.355
@@ -240,6 +232,9 @@ func _containers() -> void:
 	var mesh := Lib.box_mesh(Vector3(2.38, 2.54, 12.1))
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/container.gdshader")
+	m.set_shader_parameter("logos", _logo_atlas())
+	m.set_shader_parameter("has_logos", true)
+	Lib.rust_maps(m)
 	mesh.material = m
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -268,6 +263,47 @@ func _containers() -> void:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = mm
 	add_child(node)
+	if detail:
+		_lashing()
+
+# Fictional shipping-line names painted on the boxes, rendered once into a texture.
+func _logo_atlas() -> Texture2D:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(768, 1024)
+	vp.transparent_bg = true
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var names := ["PADMA LINE", "BENGAL CARGO", "ORIONSEA", "MEGHNA", "BLUE DELTA", "NORDHAV", "SUNDARBAN", "KAIRO  CO"]
+	for i in names.size():
+		var l := Label.new()
+		l.text = names[i]
+		l.position = Vector2(0, i * 128)
+		l.size = Vector2(768, 128)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 92)
+		l.add_theme_constant_override("outline_size", 7)
+		l.add_theme_color_override("font_outline_color", Color.WHITE)
+		vp.add_child(l)
+	add_child(vp)
+	return vp.get_texture()
+
+# Steel lashing bridges between the container bays.
+func _lashing() -> void:
+	var b := Lib.Batch.new()
+	var steel := Lib.worn(Color(0.16, 0.19, 0.2), 6.0, 0.55, 0.4)
+	var z := -length * 0.34 + 6.7
+	while z < length * 0.27:
+		var half := _half(-z / length, 1.0) - 0.6
+		for y in [DECK + 2.9, DECK + 5.5]:
+			b.box(Vector3(0, y, z), Vector3(half * 2.0, 0.14, 0.7), steel)
+			b.box(Vector3(0, y + 0.9, z), Vector3(half * 2.0, 0.06, 0.06), steel)
+		var x := -half
+		while x <= half + 0.01:
+			b.box(Vector3(x, DECK + 3.2, z), Vector3(0.18, 6.4, 0.3), steel)
+			x += half / 5.0
+		z += 13.4
+	b.commit(self)
 
 func _tanker(b: Lib.Batch) -> void:
 	var pipe := Lib.worn(Color(0.55, 0.56, 0.55), 4.0, 0.4)

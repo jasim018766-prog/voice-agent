@@ -18,23 +18,38 @@ var _task := -1
 var _result := {}
 var _mesh := MeshInstance3D.new()
 var _trees := MultiMeshInstance3D.new()
-var _mat := StandardMaterial3D.new()
+var _mat := ShaderMaterial.new()
+var _tree_mesh: ArrayMesh
 var _stale := false
 
 func _ready() -> void:
-	_mat.vertex_color_use_as_albedo = true
-	_mat.vertex_color_is_srgb = true
-	_mat.roughness = 0.95
-	var g := Gradient.new()
-	g.set_color(0, Color(0.78, 0.78, 0.78))
-	g.set_color(1, Color(1.15, 1.15, 1.15))
-	var t := Lib.noise_tex(0.03, false, 512)
-	t.color_ramp = g
-	_mat.albedo_texture = t
-	_mat.uv1_triplanar = true
-	_mat.uv1_scale = Vector3.ONE / 420.0
+	_mat.shader = load("res://shaders/terrain.gdshader")
+	_mat.set_shader_parameter("grime_noise", Lib.noise_tex(0.016, false, 512))
+	if Lib.tex("grass_diff.jpg") and Lib.tex("sand_diff.jpg") and Lib.tex("rock_diff.jpg"):
+		for k in ["grass", "sand", "rock"]:
+			_mat.set_shader_parameter(k, Lib.tex(k + "_diff.jpg"))
+		_mat.set_shader_parameter("photo", true)
+	_tree_mesh = _canopy()
 	add_child(_mesh)
 	add_child(_trees)
+
+# A ragged clump of foliage rather than a smooth ball.
+func _canopy() -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 70:
+		var c := Vector3(rng.randfn(), rng.randfn() * 0.7, rng.randfn()).limit_length(2.0) * 2.8
+		var out := (c + Vector3(0, 2.0, 0)).normalized()
+		var a := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized() * rng.randf_range(1.4, 2.4)
+		var b := a.cross(out).normalized() * rng.randf_range(1.2, 2.0)
+		var shade := clampf(0.55 + c.y * 0.12 + rng.randf_range(-0.15, 0.15), 0.25, 1.0)
+		for v in [c + a, c + b, c - a * 0.6 - b * 0.7]:
+			st.set_color(Color(shade, shade, shade))
+			st.set_normal(out)
+			st.add_vertex(v)
+	return st.commit()
 
 func invalidate() -> void:
 	_stale = true
@@ -131,7 +146,7 @@ func _build(clon: float, clat: float) -> void:
 			var nz := noise.get_noise_2d(ox + x, oz + z)
 			if mask[c] == 0:
 				h[c] = -7.0
-				col[c] = Color(0.55, 0.48, 0.33)
+				col[c] = Color(0.5, 0.44, 0.31, 1.0)
 				continue
 			var inland := mini(d[c], 14)
 			h[c] = 3.0 + maxf(0.0, inland - 1) * 9.0 * clampf(0.45 + nz * 1.6, 0.0, 1.4)
@@ -142,8 +157,9 @@ func _build(clon: float, clat: float) -> void:
 				col[c] = Color(0.72, 0.64, 0.45).lerp(green, 0.25)
 			else:
 				col[c] = green.lerp(Color(0.38, 0.34, 0.28), clampf((h[c] - 70.0) / 70.0, 0.0, 1.0))
+			col[c].a = 1.0 if (arid or d[c] <= 1) else 0.0
 			if abs(float(clat)) > 66.0:
-				col[c] = Color(0.85, 0.88, 0.9)
+				col[c] = Color(0.85, 0.88, 0.9, 1.0)
 			if not arid and d[c] >= 1 and d[c] < 9 and Vector2(x, z).length() < 6500.0:
 				for t in 5:
 					if rng.randf() < 0.55 + nz:
@@ -210,16 +226,18 @@ func _apply() -> void:
 		_mesh.material_override = _mat
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var crown := SphereMesh.new()
-	crown.radius = 6.0
-	crown.height = 10.0
-	crown.radial_segments = 7
-	crown.rings = 4
-	crown.material = Lib.mat(Color(0.07, 0.17, 0.07), 0.95)
-	mm.mesh = crown
+	mm.use_colors = true
+	var leaves := StandardMaterial3D.new()
+	leaves.vertex_color_use_as_albedo = true
+	leaves.cull_mode = BaseMaterial3D.CULL_DISABLED
+	leaves.roughness = 0.95
+	_tree_mesh.surface_set_material(0, leaves)
+	mm.mesh = _tree_mesh
 	mm.instance_count = r.trees.size()
 	for i in r.trees.size():
 		mm.set_instance_transform(i, r.trees[i])
+		var v := fposmod(i * 0.618034, 1.0)
+		mm.set_instance_color(i, Color(0.05, 0.11, 0.04).lerp(Color(0.15, 0.19, 0.07), v))
 	_trees.multimesh = mm
 	_result = {}
 

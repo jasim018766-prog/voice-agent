@@ -15,6 +15,10 @@ var elevation := 0.7
 var _next := 240.0
 var _sky_timer := 0.0
 var _sun_dir := Vector3.UP
+var _skies := {}          # name -> {tex, u, v, mean, horizon}
+var _from := "day"
+var _to := "day"
+var _blend := 1.0
 
 func _ready() -> void:
 	sky_mat.shader = load("res://shaders/sky.gdshader")
@@ -28,7 +32,11 @@ func _ready() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_white = 6.0
+	env.tonemap_white = 8.0
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 0.9
+	env.adjustment_contrast = 1.05
+	_load_skies()
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_depth_begin = 600.0
@@ -65,6 +73,58 @@ func _ready() -> void:
 	rain.local_coords = false
 	rain.emitting = false
 	add_child(rain)
+
+func _load_skies() -> void:
+	var path := "res://assets/dl/sky_info.json"
+	if not FileAccess.file_exists(path):
+		return
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	for name in info:
+		var file := "res://assets/dl/sky_%s.hdr" % name
+		if ResourceLoader.exists(file):
+			_skies[name] = info[name]
+			_skies[name].tex = load(file)
+
+# Average brightness each kind of sky should have on screen.
+const SKY_LEVEL := {"day": 0.55, "clear": 0.5, "overcast": 0.32, "sunset": 0.3, "night": 0.025}
+
+func _photo_sky(delta: float, bearing: float, el: float, storm: float) -> void:
+	var want := "day"
+	if el < -0.07:
+		want = "night"
+	elif storm > 0.35:
+		want = "overcast"
+	elif el < 0.2:
+		want = "sunset"
+	elif state == 0:
+		want = "clear"
+	if not _skies.has(want):
+		want = _skies.keys()[0]
+	if want != _to and _blend >= 1.0:
+		_from = _to
+		_to = want
+		_blend = 0.0
+	if not _skies.has(_from):
+		_from = want
+		_to = want
+		_blend = 1.0
+	_blend = minf(1.0, _blend + delta * 0.6)
+	for slot in [["a", _from], ["b", _to]]:
+		var s: Dictionary = _skies[slot[1]]
+		var gain: float = SKY_LEVEL[slot[1]] / maxf(0.001, s.mean)
+		if slot[1] == "day" or slot[1] == "clear":
+			gain *= lerpf(1.0, 0.45, storm)
+		sky_mat.set_shader_parameter("pano_" + slot[0], s.tex)
+		# Turn the photograph so its sun sits on the real compass bearing.
+		sky_mat.set_shader_parameter("turn_" + slot[0], (s.u - 0.5) - wrapf(bearing / TAU, -0.5, 0.5))
+		sky_mat.set_shader_parameter("gain_" + slot[0], gain)
+	sky_mat.set_shader_parameter("blend", _blend)
+	sky_mat.set_shader_parameter("photo", true)
+	var a: Dictionary = _skies[_from]
+	var b: Dictionary = _skies[_to]
+	var ha: Color = Color(a.horizon[0], a.horizon[1], a.horizon[2]) * (SKY_LEVEL[_from] / maxf(0.001, a.mean))
+	var hb: Color = Color(b.horizon[0], b.horizon[1], b.horizon[2]) * (SKY_LEVEL[_to] / maxf(0.001, b.mean))
+	env.fog_light_color = ha.lerp(hb, _blend).linear_to_srgb()
 
 # Solar elevation and azimuth (radians) for a place and Unix time.
 static func solar(lon: float, lat: float, unix: float) -> Vector2:
@@ -104,6 +164,8 @@ func update(delta: float, sim_delta: float, lon: float, lat: float, unix: float,
 	var horizon := Color(0.02, 0.032, 0.056).lerp(Color(0.55, 0.67, 0.78), daylight)
 	horizon = horizon.lerp(Color(0.85, 0.5, 0.28), dusk * 0.6).lerp(Color(0.22, 0.25, 0.29) * (0.1 + daylight), storm * 0.8)
 	env.fog_light_color = horizon
+	if not _skies.is_empty():
+		_photo_sky(delta, p.y, p.x, storm)
 	env.fog_depth_end = lerpf(far, 3500.0, storm)
 	env.tonemap_exposure = lerpf(1.25, 0.92, daylight)
 	_sky_timer -= delta

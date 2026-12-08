@@ -15,7 +15,7 @@ var menu_orbit := false
 func _ready() -> void:
 	cam.near = 0.8
 	cam.far = 28000.0
-	cam.fov = 62.0
+	cam.fov = 52.0
 	add_child(cam)
 	cam.make_current()
 
@@ -36,7 +36,7 @@ func update(delta: float) -> void:
 	var l := ship.model.length
 	var h := -ship.heading
 	var flat := Basis(Vector3.UP, h)
-	cam.fov = 62.0
+	cam.fov = 52.0
 	var pos := Vector3.ZERO
 	var target := Vector3(0, 14, 0)
 	if menu_orbit:

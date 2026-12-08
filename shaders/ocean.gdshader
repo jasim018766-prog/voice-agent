@@ -5,8 +5,8 @@ render_mode cull_back, depth_draw_opaque;
 
 uniform sampler2D ripples : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D foam_noise : filter_linear_mipmap, repeat_enable;
-uniform vec3 deep_color : source_color = vec3(0.008, 0.055, 0.09);
-uniform vec3 shallow_color : source_color = vec3(0.02, 0.2, 0.22);
+uniform vec3 deep_color : source_color = vec3(0.012, 0.04, 0.055);
+uniform vec3 shallow_color : source_color = vec3(0.03, 0.13, 0.13);
 uniform float daylight = 1.0;
 uniform vec2 ship_forward = vec2(0.0, -1.0);
 uniform float ship_speed = 0.0;
@@ -54,7 +54,7 @@ void fragment() {
 	vec3 r1 = texture(ripples, p / 64.0 + wtime * vec2(0.018, 0.011)).xyz * 2.0 - 1.0;
 	vec3 r2 = texture(ripples, p / 16.0 - wtime * vec2(0.031, 0.047)).xyz * 2.0 - 1.0;
 	vec3 r3 = texture(ripples, p / 256.0 + wtime * vec2(-0.004, 0.006)).xyz * 2.0 - 1.0;
-	float strength = 0.22 + 0.16 * sea_scale;
+	float strength = 0.28 + 0.2 * sea_scale;
 	float far = 1.0 - smoothstep(300.0, 2500.0, dist_cam);
 	vec2 detail = (r1.xy * 0.8 + r2.xy * 0.55 * far + r3.xy * 0.7) * strength * (0.35 + 0.65 * far);
 	vec3 n = normalize(wnormal + vec3(detail.x, 0.0, detail.y));
@@ -78,8 +78,11 @@ void fragment() {
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float lift = clamp(crest_h * 0.45 + 0.25, 0.0, 1.0);
 	vec3 water = mix(deep_color, shallow_color, lift * facing);
-	ALBEDO = mix(water, vec3(0.82, 0.86, 0.88), foam);
-	ROUGHNESS = mix(mix(0.22, 0.07, far), 0.9, foam);
+	// Fine lace inside the foam so it does not read as flat white blobs.
+	float lace = texture(foam_noise, p / 3.0 + wtime * 0.03).r;
+	foam *= smoothstep(0.15, 0.75, lace + foam * 0.35);
+	ALBEDO = mix(water, vec3(0.62, 0.68, 0.7), foam);
+	ROUGHNESS = mix(mix(0.3, 0.09, far), 0.9, foam);
 	METALLIC = 0.0;
 	SPECULAR = 0.5;
 	EMISSION = shallow_color * lift * lift * 0.12 * daylight;

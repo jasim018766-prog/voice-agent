@@ -14,22 +14,51 @@ static func mat(color: Color, rough := 0.8, metal := 0.0) -> StandardMaterial3D:
 		_cache[key] = m
 	return _cache[key]
 
-# Weathered paint or concrete: colour broken up by world-space noise.
-static func worn(color: Color, size := 14.0, rough := 0.65, strength := 0.22) -> StandardMaterial3D:
+# A downloaded texture, or null if the build could not fetch it.
+static func tex(file: String) -> Texture2D:
+	var path := "res://assets/dl/" + file
+	return load(path) if ResourceLoader.exists(path) else null
+
+# Weathered painted steel: grime, rust patches, rust streaks and plate seams.
+static func worn(color: Color, size := 14.0, rough := 0.55, strength := 0.22) -> ShaderMaterial:
 	var key := "worn_%s_%s_%s" % [color.to_html(), size, strength]
 	if not _cache.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/steel.gdshader")
+		m.set_shader_parameter("paint", color)
+		m.set_shader_parameter("roughness_paint", rough)
+		m.set_shader_parameter("wear", clampf(strength * 2.2, 0.15, 1.0))
+		rust_maps(m)
+		_cache[key] = m
+	return _cache[key]
+
+static func rust_maps(m: ShaderMaterial) -> void:
+	if not _cache.has("grime"):
+		_cache["grime"] = noise_tex(0.02, false, 512)
+	m.set_shader_parameter("grime_noise", _cache["grime"])
+	var t := tex("rust_diff.jpg")
+	if t:
+		m.set_shader_parameter("rust_map", t)
+		m.set_shader_parameter("has_rust", true)
+
+# A photographed surface projected in world metres.
+static func pbr(name: String, tint: Color, size: float, rough := 0.85) -> StandardMaterial3D:
+	var key := "pbr_%s_%s_%s" % [name, tint.to_html(), size]
+	if not _cache.has(key):
 		var m := StandardMaterial3D.new()
-		m.albedo_color = color
 		m.roughness = rough
-		var g := Gradient.new()
-		g.set_color(0, Color(1.0 - strength, 1.0 - strength, 1.0 - strength * 1.2))
-		g.set_color(1, Color.WHITE)
-		var t := noise_tex(0.02, false, 256)
-		t.color_ramp = g
-		m.albedo_texture = t
 		m.uv1_triplanar = true
-		m.uv1_world_triplanar = false
 		m.uv1_scale = Vector3.ONE / size
+		var d := tex(name + "_diff.jpg")
+		if d:
+			m.albedo_color = tint
+			m.albedo_texture = d
+			var n := tex(name + "_nor.jpg")
+			if n:
+				m.normal_enabled = true
+				m.normal_texture = n
+		else:
+			m.albedo_color = tint * Color(0.55, 0.55, 0.53)
 		_cache[key] = m
 	return _cache[key]
 

@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, "preview/**"]
   workflow_dispatch:
 
 permissions:
@@ -36,6 +36,7 @@ jobs:
         run: |
           mkdir -p ci_out && touch ci_out/.gdignore
           bash tools/fetch_assets.sh 2>&1 | tee ci_out/assets.log
+          godot --headless -s res://tools/sky_info.gd 2>&1 | tee ci_out/sky.log
           godot --headless --import 2>&1 | tee ci_out/import.log
 
       - name: Voyage test with screenshots
@@ -65,6 +66,7 @@ jobs:
           ls -l build | tee -a ci_out/export.log
 
       - name: Publish APK release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

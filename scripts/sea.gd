@@ -14,7 +14,8 @@ var _since := 0.0
 
 func _ready() -> void:
 	mat.shader = load("res://shaders/ocean.gdshader")
-	mat.set_shader_parameter("ripples", Lib.noise_tex(0.016, true, 512, 7.0))
+	var water := Lib.tex("waternormals.jpg")
+	mat.set_shader_parameter("ripples", water if water else Lib.noise_tex(0.016, true, 512, 7.0))
 	mat.set_shader_parameter("foam_noise", Lib.noise_tex(0.03, false, 256))
 	material_override = mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

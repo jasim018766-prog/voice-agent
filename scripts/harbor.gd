@@ -11,7 +11,7 @@ var heading := 0.0
 var id := ""
 var lamps := Lib.lamp(Color(1.0, 0.85, 0.55))
 var beacon := Lib.lamp(Color(1.0, 0.95, 0.8))
-var berth := MeshInstance3D.new()
+var _facades: Array = []
 var _time := 0.0
 
 # approach: -1 puts the buoyed channel ahead of the berth (departure), 1 astern (arrival).
@@ -24,11 +24,11 @@ func setup(port: Dictionary, bear: float, approach: float) -> void:
 	var b := Lib.Batch.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(id)
-	var concrete := Lib.worn(Color(0.52, 0.51, 0.48), 22.0, 0.9, 0.3)
+	var concrete := Lib.pbr("concrete", Color(0.82, 0.8, 0.76), 7.0)
 	var dark := Lib.mat(Color(0.05, 0.05, 0.055), 0.8)
 	var yellow := Lib.mat(Color(0.9, 0.65, 0.03), 0.6)
-	var steel := Lib.worn(Color(0.1, 0.25, 0.5), 8.0, 0.5)
-	var red := Lib.worn(Color(0.65, 0.09, 0.05), 8.0, 0.5)
+	var steel := Lib.worn(Color(0.09, 0.17, 0.3), 8.0, 0.5, 0.35)
+	var red := Lib.worn(Color(0.4, 0.1, 0.07), 8.0, 0.5, 0.35)
 	var white := Lib.mat(Color(0.82, 0.82, 0.8), 0.6)
 	var x0 := QUAY_X
 	# Quay, fenders, bollards.
@@ -59,7 +59,7 @@ func setup(port: Dictionary, bear: float, approach: float) -> void:
 	var boxes := Lib.box_mesh(Vector3(12.1, 2.54, 2.38))
 	var mats: Array = []
 	for c in ShipModel.BOXES:
-		mats.append(Lib.worn(c, 3.0, 0.6, 0.2))
+		mats.append(Lib.worn(c.darkened(0.28).lerp(Color(0.28, 0.27, 0.26), 0.2), 3.0, 0.6, 0.35))
 	z = -HALF + 20.0
 	while z < HALF - 20.0:
 		for col in 4:
@@ -69,8 +69,8 @@ func setup(port: Dictionary, bear: float, approach: float) -> void:
 					b.add(boxes, Transform3D(Basis(), Vector3(x0 + 62.0 + col * 15.0, 4.8 + k * 2.6, z + row * 3.0)), mats[rng.randi() % mats.size()])
 		z += 17.0
 	# Warehouses, tanks, light masts.
-	var roof := Lib.worn(Color(0.45, 0.2, 0.14), 6.0, 0.6)
-	var wall := Lib.worn(Color(0.72, 0.7, 0.62), 9.0, 0.8)
+	var roof := Lib.pbr("tin", Color(0.75, 0.5, 0.42), 5.0, 0.55)
+	var wall := Lib.pbr("tin", Color(0.85, 0.86, 0.84), 5.0, 0.6)
 	for i in 6:
 		var wz := -220.0 + i * 88.0
 		b.box(Vector3(x0 + 160.0, 10.0, wz), Vector3(46, 13, 66), wall)
@@ -82,18 +82,24 @@ func setup(port: Dictionary, bear: float, approach: float) -> void:
 		b.cyl(Vector3(x0 + 50.0, 19.0, mz), 0.4, 31.0, white)
 		b.box(Vector3(x0 + 50.0, 35.0, mz), Vector3(3.6, 1.0, 3.6), lamps)
 	# City behind the terminal.
-	var facades := [Lib.mat(Color(0.7, 0.68, 0.64), 0.7), Lib.mat(Color(0.45, 0.52, 0.6), 0.25, 0.5),
-		Lib.mat(Color(0.62, 0.45, 0.35), 0.8), Lib.mat(Color(0.8, 0.8, 0.82), 0.5)]
+	var grime := Lib.noise_tex(0.02, false, 256)
+	var facades: Array = []
+	for spec in [[Color(0.62, 0.59, 0.52), 0.3], [Color(0.22, 0.27, 0.32), 0.47], [Color(0.5, 0.32, 0.24), 0.26], [Color(0.7, 0.7, 0.72), 0.38]]:
+		var fm := ShaderMaterial.new()
+		fm.shader = load("res://shaders/facade.gdshader")
+		fm.set_shader_parameter("wall", spec[0])
+		fm.set_shader_parameter("glassy", spec[1])
+		fm.set_shader_parameter("grime_noise", grime)
+		facades.append(fm)
+	_facades = facades
 	for i in 170:
 		var p := Vector3(x0 + rng.randf_range(300.0, 750.0), 0, rng.randf_range(-600.0, 600.0))
 		var h := rng.randf_range(10.0, 38.0) if rng.randf() < 0.88 else rng.randf_range(50.0, 120.0)
 		var w := rng.randf_range(14.0, 30.0)
 		b.box(p + Vector3(0, h / 2.0, 0), Vector3(w, h, w), facades[rng.randi() % facades.size()])
-		var fy := 5.0
-		while fy < h - 2.0:
-			if rng.randf() < 0.55:
-				b.box(p + Vector3(-w / 2.0 - 0.1, fy, rng.randf_range(-w, w) * 0.2), Vector3(0.1, 1.3, w * rng.randf_range(0.2, 0.6)), lamps)
-			fy += 4.0
+		# Roof plant and parapet.
+		b.box(p + Vector3(0, h + 0.4, 0), Vector3(w + 0.5, 0.8, w + 0.5), concrete)
+		b.box(p + Vector3(rng.randf_range(-3, 3), h + 2.0, rng.randf_range(-3, 3)), Vector3(w * 0.3, 2.6, w * 0.25), concrete)
 	b.box(Vector3(x0 + 540.0, -2.0, 0), Vector3(480, 8, 1250), concrete)
 	# Breakwater and lighthouse.
 	for i in 26:
@@ -147,6 +153,8 @@ func update(delta: float, slon: float, slat: float, night: bool) -> void:
 	position = Geo.offset(slon, slat, lon, lat)
 	visible = position.length() < 20000.0
 	lamps.emission_energy_multiplier = 3.0 if night else 0.0
+	for fm in _facades:
+		fm.set_shader_parameter("night", 1.0 if night else 0.0)
 	beacon.emission_energy_multiplier = (12.0 if fposmod(_time, 5.0) < 0.6 else 0.3) if night else 0.0
 
 # True if the hull touches the quay face.

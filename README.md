@@ -29,6 +29,8 @@ Android ৩ডি জাহাজ গেম, Godot 4 দিয়ে তৈর�
 ## ডেটা ও কৃতিত্ব
 - Coastline: [Natural Earth](https://www.naturalearthdata.com), public domain (via `world-atlas`)
 - Shipping lanes: [searoute](https://pypi.org/project/searoute/), Apache-2.0
+- Skies and textures: [Poly Haven](https://polyhaven.com), CC0 (downloaded at build time)
+- Water normal map: [three.js](https://github.com/mrdoob/three.js), MIT
 - Font: Noto Sans Bengali, SIL Open Font License
 - Engine: [Godot](https://godotengine.org), MIT
 - `data/` ফোল্ডার `tools/make_data.py` দিয়ে তৈরি।

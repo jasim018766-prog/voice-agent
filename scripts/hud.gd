@@ -40,10 +40,12 @@ const QUALITY := ["LOW", "MEDIUM", "HIGH"]
 const SCALES := [1, 5, 10, 60, 300, 1000, 3000]
 const RANGES := [0.75, 1.5, 3.0, 6.0]
 const HOLD := ["horn", "tl", "tr"]
-const AMBER := Color(1.0, 0.72, 0.18)
-const GREEN := Color(0.3, 1.0, 0.55)
-const INK := Color(0.86, 0.9, 0.93)
-const BRASS := Color(0.82, 0.65, 0.32)
+const AMBER := Color(1.0, 0.66, 0.16)
+const GREEN := Color(0.35, 0.9, 0.55)
+const INK := Color(0.84, 0.87, 0.9)
+const ACCENT := Color(0.55, 0.74, 0.86)
+const MUTED := Color(0.5, 0.57, 0.63)
+const STEEL := Color(0.66, 0.69, 0.72)
 
 var main: Node
 var screen := "menu"
@@ -156,25 +158,29 @@ func _input(event: InputEvent) -> void:
 
 # ---------- drawing primitives ----------
 
-func _box(rect: Rect2, bg: Color, radius := 14, border := Color(1, 1, 1, 0.14), width := 2) -> void:
+func _box(rect: Rect2, bg: Color, radius := 5, border := Color(1, 1, 1, 0.14), width := 2) -> void:
 	var key := [bg, radius, border, width]
 	if not _boxes.has(key):
 		var b := StyleBoxFlat.new()
 		b.bg_color = bg
 		b.set_corner_radius_all(radius)
-		b.set_border_width_all(width)
+		b.set_border_width_all(mini(width, 1) if width < 3 else width)
 		b.border_color = border
 		b.shadow_color = Color(0, 0, 0, 0.35)
-		b.shadow_size = 6
+		b.shadow_size = 3
 		_boxes[key] = b
 	draw_style_box(_boxes[key], rect)
 
+# Vertical gradient fill.
+func _shade(rect: Rect2, top: Color, bottom: Color) -> void:
+	draw_polygon(PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]),
+		PackedColorArray([top, top, bottom, bottom]))
+
+# Black glass over a brushed-metal edge, as on an integrated bridge system.
 func _panel(rect: Rect2) -> void:
-	_box(rect, Color(0.075, 0.09, 0.11, 0.93), 16, Color(0.45, 0.5, 0.55, 0.55))
-	draw_line(rect.position + Vector2(14, 3), Vector2(rect.end.x - 14, rect.position.y + 3), Color(1, 1, 1, 0.12), 2)
-	for c in [Vector2(12, 12), Vector2(rect.size.x - 12, 12), Vector2(12, rect.size.y - 12), rect.size - Vector2(12, 12)]:
-		draw_circle(rect.position + c, 4.0, Color(0.35, 0.38, 0.42))
-		draw_line(rect.position + c - Vector2(3, 2), rect.position + c + Vector2(3, 2), Color(0.1, 0.1, 0.12), 1.5)
+	_shade(rect, Color(0.09, 0.1, 0.115, 0.96), Color(0.028, 0.032, 0.038, 0.98))
+	_shade(Rect2(rect.position, Vector2(rect.size.x, 4)), Color(0.62, 0.65, 0.68), Color(0.2, 0.22, 0.24))
+	draw_rect(rect, Color(0, 0, 0, 0.9), false, 2.0)
 
 func _text(s: String, at: Vector2, px: int, color := INK, align := 0, max_width := -1.0) -> void:
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -185,19 +191,24 @@ func _text(s: String, at: Vector2, px: int, color := INK, align := 0, max_width 
 	draw_string(font, p + Vector2(1, 2), s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(0, 0, 0, 0.65))
 	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
-func _button(id: String, rect: Rect2, label: String, px := 26, lit := false, accent := AMBER, base := Color(0.13, 0.155, 0.185, 0.95)) -> void:
+func _button(id: String, rect: Rect2, label: String, px := 26, lit := false, accent := AMBER, base := Color(0.11, 0.125, 0.145, 0.96)) -> void:
 	_buttons[id] = rect
 	var down := held(id)
-	var bg := base.lightened(0.18) if down else base
-	_box(rect, bg, 12, accent if lit else Color(1, 1, 1, 0.2))
+	_shade(rect, base.lightened(0.2 if down else 0.07), base.darkened(0.25))
 	if lit:
-		_box(Rect2(rect.position + Vector2(10, 7), Vector2(rect.size.x - 20, 7)), accent, 3, accent, 0)
-	_text(label, rect.get_center() + Vector2(0, 5 if lit else 0), px, Color.WHITE, 0, rect.size.x - 14)
+		_shade(Rect2(rect.position.x, rect.end.y - rect.size.y * 0.5, rect.size.x, rect.size.y * 0.5), Color(accent, 0.0), Color(accent, 0.16))
+		draw_rect(Rect2(rect.position.x, rect.end.y - 4, rect.size.x, 4), accent)
+	draw_rect(rect, Color(0, 0, 0, 0.85), false, 2.0)
+	draw_rect(rect.grow(-1.5), Color(1, 1, 1, 0.13), false, 1.0)
+	draw_circle(rect.position + Vector2(10, 10), 3.5, accent if lit else Color(0.2, 0.23, 0.26))
+	_text(label, rect.get_center(), px, Color.WHITE if lit else INK, 0, rect.size.x - 14)
 
-func _lcd(rect: Rect2, label: String, value: String, color := GREEN) -> void:
-	_box(rect, Color(0.012, 0.045, 0.035, 0.98), 8, Color(0.3, 0.36, 0.38))
-	_text(label, rect.position + Vector2(12, 17), 18, Color(0.55, 0.68, 0.66), 1, rect.size.x - 20)
-	_text(value, Vector2(rect.end.x - 14, rect.position.y + 49), 40, color, 2, rect.size.x - 24)
+# A numeric readout on a display.
+func _lcd(rect: Rect2, label: String, value: String, color := INK) -> void:
+	_shade(rect, Color(0.012, 0.02, 0.028, 0.97), Color(0.02, 0.032, 0.042, 0.97))
+	draw_rect(rect, Color(0.2, 0.25, 0.3, 0.9), false, 1.0)
+	_text(label, rect.position + Vector2(10, 15), 17, MUTED, 1, rect.size.x - 20)
+	_text(value, Vector2(rect.end.x - 12, rect.position.y + 47), 40, color, 2, rect.size.x - 24)
 
 func _money(v: int) -> String:
 	var s := str(absi(v))
@@ -239,9 +250,9 @@ func _draw() -> void:
 
 func _draw_menu() -> void:
 	draw_rect(Rect2(0, 0, 700, size.y), Color(0.02, 0.05, 0.09, 0.72))
-	draw_rect(Rect2(700, 0, 3, size.y), BRASS)
+	draw_rect(Rect2(700, 0, 3, size.y), ACCENT)
 	_text(t("title"), Vector2(70, 150), 92, Color.WHITE, 1, 580)
-	_text(t("sub"), Vector2(70, 235), 34, BRASS, 1, 580)
+	_text(t("sub"), Vector2(70, 235), 34, ACCENT, 1, 580)
 	_text("%s: %s    %s" % [t("at"), port_name(main.career.port), _money(main.career.money)], Vector2(70, 310), 28, INK, 1, 580)
 	var items := []
 	if not main.career.voyage.is_empty():
@@ -305,10 +316,10 @@ func _draw_office() -> void:
 			_text(port_name(p.id), s + Vector2(0, -24), 24 if big else 19)
 		_buttons["port:" + p.id] = Rect2(s - Vector2(28, 28), Vector2(56, 56))
 	draw_rect(Rect2(0, 0, 640, size.y), Color(0.03, 0.06, 0.1, 0.94))
-	draw_rect(Rect2(640, 0, 3, size.y), BRASS)
+	draw_rect(Rect2(640, 0, 3, size.y), ACCENT)
 	_button("back", Rect2(24, 24, 140, 70), t("back"), 28)
 	_text(t("contracts"), Vector2(190, 60), 38, Color.WHITE, 1, 430)
-	_text("%s: %s   ·   %s" % [t("at"), port_name(home.id), _money(main.career.money)], Vector2(30, 128), 26, BRASS, 1, 590)
+	_text("%s: %s   ·   %s" % [t("at"), port_name(home.id), _money(main.career.money)], Vector2(30, 128), 26, ACCENT, 1, 590)
 	var y := 158.0
 	for i in offers.size():
 		var o: Dictionary = offers[i]
@@ -350,13 +361,13 @@ func _draw_arrived() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.03, 0.06, 0.55))
 	var c := size.x / 2.0
 	_panel(Rect2(c - 420, 120, 840, 840))
-	_text(t("arrived"), Vector2(c, 200), 58, BRASS)
+	_text(t("arrived"), Vector2(c, 200), 58, ACCENT)
 	_text("%s → %s" % [port_name(main.voyage.from), port_name(main.voyage.to)], Vector2(c, 285), 34, INK, 0, 780)
 	var y := 380.0
 	for line in summary:
 		var total: bool = line[0] == "total"
 		if total:
-			draw_line(Vector2(c - 360, y - 30), Vector2(c + 360, y - 30), BRASS, 3)
+			draw_line(Vector2(c - 360, y - 30), Vector2(c + 360, y - 30), ACCENT, 3)
 			y += 14.0
 		_text(t(line[0]), Vector2(c - 350, y), 38 if total else 32, INK, 1)
 		_text(_money(line[1]), Vector2(c + 350, y), 40 if total else 32, GREEN if line[1] >= 0 else Color(1, 0.45, 0.35), 2)
@@ -390,10 +401,10 @@ func _draw_sail() -> void:
 	var x0 := 664.0
 	var cw := (w - 352.0 - x0) / 3.0
 	var rpm := int(ship.power * 118.0)
-	var values := [["SOG", "%.1f" % ship.knots(), GREEN], ["HDG", "%03d°" % (int(round(rad_to_deg(ship.heading))) % 360), GREEN],
-		["DEPTH", "%d" % int(main.depth), AMBER if main.depth < 20.0 else GREEN], ["RPM", "%d" % rpm, GREEN],
-		["FUEL", "%d%%" % int(ceil(ship.fuel * 100.0)), AMBER if ship.fuel < 0.2 else GREEN],
-		["HULL", "%d%%" % int(100.0 - ship.damage), AMBER if ship.damage > 30.0 else GREEN]]
+	var values := [["SOG", "%.1f" % ship.knots(), INK], ["HDG", "%03d°" % (int(round(rad_to_deg(ship.heading))) % 360), INK],
+		["DEPTH", "%d" % int(main.depth), AMBER if main.depth < 20.0 else INK], ["RPM", "%d" % rpm, INK],
+		["FUEL", "%d%%" % int(ceil(ship.fuel * 100.0)), AMBER if ship.fuel < 0.2 else INK],
+		["HULL", "%d%%" % int(100.0 - ship.damage), AMBER if ship.damage > 30.0 else INK]]
 	for i in 6:
 		_lcd(Rect2(x0 + (i % 3) * cw, y0 + 14 + (i / 3) * 80, cw - 8, 72), t(values[i][0]), values[i][1], values[i][2])
 	var switches := [["ap", ship.autopilot, GREEN], ["anchor", ship.anchor, AMBER], ["navl", ship.lights, GREEN],
@@ -543,25 +554,30 @@ func _circle(c: Vector2, r: float) -> PackedVector2Array:
 		out.append(c + Vector2.from_angle(TAU * i / 48.0) * r)
 	return out
 
+# Modern helm: leather rim on three brushed-steel spokes.
 func _ship_wheel(ship: Ship) -> void:
 	var c := _wheel_centre()
-	var wood := Color(0.42, 0.21, 0.08)
-	var light := Color(0.62, 0.34, 0.13)
+	draw_circle(c, 143, Color(0.015, 0.018, 0.022))
+	draw_arc(c, 141, 0, TAU, 96, Color(0.3, 0.33, 0.36), 2, true)
+	for d in range(-210, 211, 30):
+		var v := Vector2.from_angle(-PI / 2.0 + deg_to_rad(d))
+		draw_line(c + v * 132, c + v * 139, STEEL if d == 0 else MUTED, 3 if d == 0 else 1.5, true)
+	draw_circle(c + Vector2(0, 6), 122, Color(0, 0, 0, 0.45))
 	draw_set_transform(c, deg_to_rad(ship.rudder_order * 6.0))
-	for i in 8:
-		var d := Vector2.from_angle(TAU * i / 8.0 - PI / 2.0)
-		draw_line(d * 26, d * 112, wood, 17, true)
-		draw_line(d * 30, d * 104, light, 5, true)
-		draw_line(d * 118, d * 140, wood, 14, true)
-		draw_circle(d * 141, 10, BRASS if i == 0 else light)
-	draw_arc(Vector2.ZERO, 108, 0, TAU, 80, wood, 24, true)
-	draw_arc(Vector2.ZERO, 108, 0, TAU, 80, light, 7, true)
-	draw_arc(Vector2.ZERO, 96, 0, TAU, 80, BRASS, 3, true)
-	draw_arc(Vector2.ZERO, 120, 0, TAU, 80, BRASS, 3, true)
-	draw_circle(Vector2.ZERO, 36, BRASS.darkened(0.25))
-	draw_circle(Vector2.ZERO, 27, BRASS)
-	draw_circle(Vector2(-7, -8), 9, Color(1.0, 0.9, 0.62, 0.7))
+	for a in [0.0, PI / 2.0, PI]:
+		var d := Vector2.from_angle(a)
+		var n := d.orthogonal()
+		draw_polygon(PackedVector2Array([n * 24, d * 108 + n * 13, d * 108 - n * 13, -n * 24]),
+			PackedColorArray([Color(0.42, 0.45, 0.48), Color(0.7, 0.73, 0.76), Color(0.34, 0.37, 0.4), Color(0.24, 0.26, 0.29)]))
+	draw_arc(Vector2.ZERO, 112, 0, TAU, 96, Color(0.055, 0.058, 0.064), 27, true)
+	draw_arc(Vector2.ZERO, 119, 0, TAU, 96, Color(0.19, 0.2, 0.22), 5, true)
+	draw_arc(Vector2.ZERO, 99, 0, TAU, 96, Color(0.015, 0.015, 0.02), 3, true)
+	draw_arc(Vector2.ZERO, 112, -PI / 2.0 - 0.09, -PI / 2.0 + 0.09, 8, AMBER, 28, true)
+	draw_circle(Vector2.ZERO, 45, Color(0.5, 0.53, 0.56))
+	draw_circle(Vector2.ZERO, 41, Color(0.045, 0.05, 0.058))
 	draw_set_transform(Vector2.ZERO)
+	var side := "P " if ship.rudder_order < -0.5 else ("S " if ship.rudder_order > 0.5 else "")
+	_text("%s%d°" % [side, int(round(absf(ship.rudder_order)))], c, 24, INK)
 
 func _rudder_gauge(c: Vector2, ship: Ship) -> void:
 	var rad := 118.0
@@ -578,30 +594,39 @@ func _rudder_gauge(c: Vector2, ship: Ship) -> void:
 	draw_circle(c + ordered * (rad + 14), 6, AMBER)
 	var v := Vector2.from_angle(-PI / 2.0 + deg_to_rad(ship.rudder * 1.65))
 	draw_line(c, c + v * (rad - 6), Color(1.0, 0.95, 0.9), 5, true)
-	draw_circle(c, 12, BRASS)
+	draw_circle(c, 12, STEEL)
 	_text(t("rudder"), c + Vector2(0, 26), 19, Color(0.65, 0.75, 0.75), 0, 190)
 
 func _telegraph(ship: Ship) -> void:
 	var r := _tele_rect()
 	_panel(r)
-	_text(t("telegraph"), Vector2(r.get_center().x, r.position.y + 25), 23, BRASS, 0, 300)
+	_text(t("telegraph"), Vector2(r.get_center().x, r.position.y + 26), 21, MUTED, 0, 300)
 	var plate := Rect2(r.position.x + 22, r.position.y + 46, 286, 464)
-	_box(plate, Color(0.3, 0.23, 0.1), 12, BRASS)
+	_shade(plate, Color(0.02, 0.024, 0.03), Color(0.045, 0.052, 0.062))
+	draw_rect(plate, Color(0.25, 0.28, 0.32), false, 1.0)
 	for slot in 8:
-		var row := Rect2(plate.position.x + 8, plate.position.y + (7 - slot) * 58 + 3, 196, 52)
+		var row := Rect2(plate.position.x + 6, plate.position.y + (7 - slot) * 58 + 4, 196, 50)
 		var on := ship.order == slot
-		var base := Color(0.9, 0.9, 0.82) if slot > 3 else (Color(0.75, 0.2, 0.14) if slot < 3 else Color(0.14, 0.14, 0.15))
-		_box(row, base if on else base.darkened(0.62), 8, AMBER if on else Color(0, 0, 0, 0.4), 4 if on else 1)
-		_text(t("o%d" % slot), row.get_center(), 23, Color(0.08, 0.07, 0.05) if on and slot > 3 else INK, 0, 182)
-	var x := plate.end.x - 40
-	draw_line(Vector2(x, plate.position.y + 20), Vector2(x, plate.end.y - 20), Color(0.08, 0.06, 0.03), 16)
+		var tone := GREEN if slot > 3 else (Color(1.0, 0.36, 0.28) if slot < 3 else AMBER)
+		if on:
+			_shade(row, Color(tone, 0.3), Color(tone, 0.14))
+		draw_rect(Rect2(row.position, Vector2(5, row.size.y)), Color(tone, 1.0 if on else 0.35))
+		_text(t("o%d" % slot), row.position + Vector2(18, 25), 22, Color.WHITE if on else INK.darkened(0.12), 1, 170)
+	# Lever in a machined slot.
+	var x := plate.end.x - 42
+	_box(Rect2(x - 9, plate.position.y + 14, 18, plate.size.y - 28), Color(0.0, 0.0, 0.0), 9, Color(0.35, 0.38, 0.42), 1)
+	for k in 8:
+		draw_line(Vector2(x - 24, plate.position.y + k * 58 + 29), Vector2(x - 13, plate.position.y + k * 58 + 29), MUTED, 2)
 	var ky := plate.position.y + (7 - ship.order) * 58 + 29
-	var actual := plate.position.y + 29 + remap(ship.power, -0.5, 1.0, 7 * 58, 0) if ship.power < 0.0 else plate.position.y + 29 + _slot_of(ship.power) * 58
-	draw_circle(Vector2(x + 24, actual), 7, GREEN)
-	draw_line(Vector2(x - 20, ky), Vector2(x + 14, ky), BRASS.darkened(0.2), 20)
-	draw_circle(Vector2(x, ky), 28, BRASS.darkened(0.35))
-	draw_circle(Vector2(x, ky), 23, BRASS)
-	draw_circle(Vector2(x - 7, ky - 7), 8, Color(1.0, 0.92, 0.66, 0.8))
+	var actual := plate.position.y + 29 + (remap(ship.power, -0.5, 0.0, 7 * 58, 4 * 58) if ship.power < 0.0 else _slot_of(ship.power) * 58)
+	draw_colored_polygon(PackedVector2Array([Vector2(x + 18, actual), Vector2(x + 32, actual - 8), Vector2(x + 32, actual + 8)]), GREEN)
+	var knob := Rect2(x - 30, ky - 20, 60, 40)
+	draw_rect(Rect2(knob.position + Vector2(3, 7), knob.size), Color(0, 0, 0, 0.5))
+	_shade(Rect2(knob.position, Vector2(60, 20)), Color(0.42, 0.45, 0.48), Color(0.88, 0.9, 0.92))
+	_shade(Rect2(knob.position + Vector2(0, 20), Vector2(60, 20)), Color(0.6, 0.63, 0.66), Color(0.2, 0.22, 0.25))
+	for k in 4:
+		draw_line(Vector2(x - 24, ky - 9 + k * 6), Vector2(x + 24, ky - 9 + k * 6), Color(0.18, 0.2, 0.22, 0.8), 1.5)
+	draw_line(Vector2(x - 30, ky), Vector2(x + 30, ky), Color(0.95, 0.2, 0.12), 3)
 
 # Row (0 = top) that matches the engine's present output.
 func _slot_of(power: float) -> float:
