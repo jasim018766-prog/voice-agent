@@ -1,7 +1,7 @@
 config_version=5
 
 [application]
-config/name="Bangladesh Bus Simulator 3D"
+config/name="Sea Trader - Cargo Ship Simulator"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.5", "Mobile")
 run/max_fps=60

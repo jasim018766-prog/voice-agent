@@ -1,0 +1,117 @@
+class_name Weather
+extends Node3D
+# Sun position from the real date, UTC time and ship position; sea state and rain.
+
+const STATES := [["calm", 0.28, 0.5], ["moderate", 0.42, 1.0], ["rough", 0.7, 1.8], ["storm", 0.95, 2.5]]
+
+var env := Environment.new()
+var sun := DirectionalLight3D.new()
+var sky_mat := ShaderMaterial.new()
+var rain := CPUParticles3D.new()
+var state := 1
+var cover := 0.42
+var daylight := 1.0
+var elevation := 0.7
+var _next := 240.0
+var _sky_timer := 0.0
+var _sun_dir := Vector3.UP
+
+func _ready() -> void:
+	sky_mat.shader = load("res://shaders/sky.gdshader")
+	sky_mat.set_shader_parameter("clouds", Lib.noise_tex(0.012, false, 512))
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_white = 6.0
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 600.0
+	env.fog_depth_curve = 1.0
+	env.fog_sky_affect = 0.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.6
+	env.glow_hdr_threshold = 1.1
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 500.0
+	sun.shadow_bias = 0.15
+	add_child(sun)
+	var drop := QuadMesh.new()
+	drop.size = Vector2(0.025, 1.1)
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dm.albedo_color = Color(0.75, 0.82, 0.9, 0.35)
+	dm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	drop.material = dm
+	rain.mesh = drop
+	rain.amount = 1400
+	rain.lifetime = 0.9
+	rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	rain.emission_box_extents = Vector3(35, 1, 35)
+	rain.direction = Vector3(0.15, -1, 0)
+	rain.spread = 3.0
+	rain.initial_velocity_min = 38.0
+	rain.initial_velocity_max = 45.0
+	rain.gravity = Vector3.ZERO
+	rain.local_coords = false
+	rain.emitting = false
+	add_child(rain)
+
+# Solar elevation and azimuth (radians) for a place and Unix time.
+static func solar(lon: float, lat: float, unix: float) -> Vector2:
+	var day := fposmod(unix / 86400.0, 365.2425)
+	var decl := deg_to_rad(-23.44) * cos(TAU / 365.2425 * (day + 10.0))
+	var hour := deg_to_rad(fposmod(unix / 3600.0 + lon / 15.0, 24.0) * 15.0 - 180.0)
+	var phi := deg_to_rad(lat)
+	var el := asin(sin(phi) * sin(decl) + cos(phi) * cos(decl) * cos(hour))
+	var az := atan2(sin(hour), cos(hour) * sin(phi) - tan(decl) * cos(phi)) + PI
+	return Vector2(el, az)
+
+func update(delta: float, sim_delta: float, lon: float, lat: float, unix: float, sea: Sea, cam: Camera3D, far: float) -> void:
+	_next -= sim_delta if sim_delta < delta * 20.0 else delta * 20.0
+	if _next <= 0.0:
+		_next = randf_range(900.0, 2400.0)
+		state = clampi(state + (1 if randf() < 0.45 else -1), 0, 3)
+	var s: Array = STATES[state]
+	cover = move_toward(cover, s[1], delta * 0.03)
+	sea.scale_now = move_toward(sea.scale_now, s[2], delta * 0.08)
+	var p := solar(lon, lat, unix)
+	elevation = p.x
+	# North is -Z, east is +X.
+	var dir := Vector3(sin(p.y) * cos(p.x), sin(p.x), -cos(p.y) * cos(p.x))
+	daylight = smoothstep(-0.12, 0.2, dir.y)
+	var dusk := (1.0 - smoothstep(0.0, 0.4, absf(dir.y))) * smoothstep(-0.2, 0.0, dir.y)
+	var storm := smoothstep(0.55, 0.95, cover)
+	var light_dir := dir
+	if dir.y < 0.02:
+		light_dir = Vector3(-dir.x, absf(dir.y) * 0.7 + 0.25, -dir.z).normalized()
+		sun.light_color = Color(0.55, 0.65, 0.9)
+		sun.light_energy = 0.18 * (1.0 - storm)
+	else:
+		sun.light_color = Color(1.0, 0.55, 0.28).lerp(Color(1.0, 0.95, 0.86), smoothstep(0.03, 0.4, dir.y))
+		sun.light_energy = smoothstep(0.0, 0.25, dir.y) * 1.5 * (1.0 - storm * 0.85) + 0.1
+	sun.basis = Basis.looking_at(-light_dir, Vector3.UP if absf(light_dir.y) < 0.99 else Vector3.FORWARD)
+	env.ambient_light_energy = lerpf(1.6, 0.95, daylight) + storm * 0.3
+	var horizon := Color(0.02, 0.032, 0.056).lerp(Color(0.55, 0.67, 0.78), daylight)
+	horizon = horizon.lerp(Color(0.85, 0.5, 0.28), dusk * 0.6).lerp(Color(0.22, 0.25, 0.29) * (0.1 + daylight), storm * 0.8)
+	env.fog_light_color = horizon
+	env.fog_depth_end = lerpf(far, 3500.0, storm)
+	env.tonemap_exposure = lerpf(1.25, 0.92, daylight)
+	_sky_timer -= delta
+	if _sky_timer <= 0.0 or _sun_dir.distance_to(dir) > 0.04:
+		_sky_timer = 2.0
+		_sun_dir = dir
+		sky_mat.set_shader_parameter("sun_dir", dir)
+		sky_mat.set_shader_parameter("cover", cover)
+		sky_mat.set_shader_parameter("drift", fposmod(sea.time * 0.0006, 1.0))
+	rain.emitting = state == 3
+	rain.global_position = cam.global_position + Vector3(0, 18, 0)

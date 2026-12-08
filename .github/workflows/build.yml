@@ -38,11 +38,11 @@ jobs:
           bash tools/fetch_assets.sh 2>&1 | tee ci_out/assets.log
           godot --headless --import 2>&1 | tee ci_out/import.log
 
-      - name: Drive test with screenshots
+      - name: Voyage test with screenshots
         run: |
-          timeout 2400 xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --resolution 1280x576 --fixed-fps 30 \
+          timeout 2400 xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --resolution 1280x576 --fixed-fps 15 \
             --audio-driver Dummy -- --smoke 2>&1 | tee ci_out/smoke.log
-          grep -q "SMOKE DONE" ci_out/smoke.log
+          grep -q "SMOKE DONE failures=0" ci_out/smoke.log
           ! grep -q "SCRIPT ERROR" ci_out/smoke.log
 
       - name: Export APK
@@ -60,17 +60,17 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           CFG
-          godot --headless --export-debug Android build/BanglaBusSim.apk 2>&1 | tee ci_out/export.log
-          test -s build/BanglaBusSim.apk
+          godot --headless --export-debug Android build/SeaTrader.apk 2>&1 | tee ci_out/export.log
+          test -s build/SeaTrader.apk
           ls -l build | tee -a ci_out/export.log
 
       - name: Publish APK release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${{ github.run_number }}" build/BanglaBusSim.apk \
-            --title "Bangla Bus Sim - build ${{ github.run_number }}" --latest \
-            --notes "Download BanglaBusSim.apk on your Android phone and install it."
+          gh release create "build-${{ github.run_number }}" build/SeaTrader.apk \
+            --title "Sea Trader - build ${{ github.run_number }}" --latest \
+            --notes "Download SeaTrader.apk on your Android phone and install it."
 
       - name: Push build report
         if: always()
