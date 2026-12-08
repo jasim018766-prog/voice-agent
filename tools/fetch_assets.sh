@@ -36,7 +36,5 @@ tex rock rock_face aerial_rocks_02 rock_wall_08
 sky day kloofendal_48d_partly_cloudy_puresky
 sky clear kloofendal_43d_clear_puresky qwantani_noon_puresky
 sky overcast kloofendal_overcast_puresky overcast_soil_puresky
-sky sunset qwantani_sunset_puresky belfast_sunset_puresky qwantani_dusk_2_puresky
-sky night qwantani_night_puresky kloppenheim_02_puresky
 get waternormals.jpg "https://raw.githubusercontent.com/mrdoob/three.js/r170/examples/textures/waternormals.jpg"
 get bangla.ttf "https://github.com/google/fonts/raw/main/ofl/notosansbengali/NotoSansBengali%5Bwdth%2Cwght%5D.ttf"

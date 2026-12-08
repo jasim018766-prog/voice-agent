@@ -86,16 +86,12 @@ func _load_skies() -> void:
 			_skies[name].tex = load(file)
 
 # Average brightness each kind of sky should have on screen.
-const SKY_LEVEL := {"day": 0.55, "clear": 0.5, "overcast": 0.32, "sunset": 0.3, "night": 0.025}
+const SKY_LEVEL := {"day": 0.55, "clear": 0.5, "overcast": 0.32}
 
 func _photo_sky(delta: float, bearing: float, el: float, storm: float) -> void:
 	var want := "day"
-	if el < -0.07:
-		want = "night"
-	elif storm > 0.35:
+	if storm > 0.35:
 		want = "overcast"
-	elif el < 0.2:
-		want = "sunset"
 	elif state == 0:
 		want = "clear"
 	if not _skies.has(want):
@@ -119,12 +115,13 @@ func _photo_sky(delta: float, bearing: float, el: float, storm: float) -> void:
 		sky_mat.set_shader_parameter("turn_" + slot[0], (s.u - 0.5) - wrapf(bearing / TAU, -0.5, 0.5))
 		sky_mat.set_shader_parameter("gain_" + slot[0], gain)
 	sky_mat.set_shader_parameter("blend", _blend)
-	sky_mat.set_shader_parameter("photo", true)
+	var share := smoothstep(0.07, 0.24, el)
+	sky_mat.set_shader_parameter("photo", share)
 	var a: Dictionary = _skies[_from]
 	var b: Dictionary = _skies[_to]
 	var ha: Color = Color(a.horizon[0], a.horizon[1], a.horizon[2]) * (SKY_LEVEL[_from] / maxf(0.001, a.mean))
 	var hb: Color = Color(b.horizon[0], b.horizon[1], b.horizon[2]) * (SKY_LEVEL[_to] / maxf(0.001, b.mean))
-	env.fog_light_color = ha.lerp(hb, _blend).linear_to_srgb()
+	env.fog_light_color = env.fog_light_color.lerp(ha.lerp(hb, _blend).linear_to_srgb(), share)
 
 # Solar elevation and azimuth (radians) for a place and Unix time.
 static func solar(lon: float, lat: float, unix: float) -> Vector2:

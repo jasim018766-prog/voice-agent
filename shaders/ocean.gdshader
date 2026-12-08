@@ -5,8 +5,8 @@ render_mode cull_back, depth_draw_opaque;
 
 uniform sampler2D ripples : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D foam_noise : filter_linear_mipmap, repeat_enable;
-uniform vec3 deep_color : source_color = vec3(0.012, 0.04, 0.055);
-uniform vec3 shallow_color : source_color = vec3(0.03, 0.13, 0.13);
+uniform vec3 deep_color : source_color = vec3(0.02, 0.065, 0.082);
+uniform vec3 shallow_color : source_color = vec3(0.045, 0.16, 0.16);
 uniform float daylight = 1.0;
 uniform vec2 ship_forward = vec2(0.0, -1.0);
 uniform float ship_speed = 0.0;

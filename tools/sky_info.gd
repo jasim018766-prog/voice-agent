@@ -3,7 +3,7 @@ extends SceneTree
 
 func _init() -> void:
 	var out := {}
-	for name in ["day", "clear", "overcast", "sunset", "night"]:
+	for name in ["day", "clear", "overcast"]:
 		var path := "res://assets/dl/sky_%s.hdr" % name
 		if not FileAccess.file_exists(path):
 			continue
