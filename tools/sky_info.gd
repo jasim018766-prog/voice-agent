@@ -8,6 +8,7 @@ func _init() -> void:
 		if not FileAccess.file_exists(path):
 			continue
 		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		img.convert(Image.FORMAT_RGBF)   # resize cannot work on the packed HDR format
 		img.resize(512, 256, Image.INTERPOLATE_BILINEAR)
 		var best := 0.0
 		var sun := Vector2(0.5, 0.25)
@@ -24,6 +25,9 @@ func _init() -> void:
 				if y >= 118 and y < 126:
 					horizon += Color(minf(c.r, 3.0), minf(c.g, 3.0), minf(c.b, 3.0), 0.0)
 		horizon /= 512.0 * 8.0
+		if sum / (512.0 * 128.0) < 0.0001:
+			printerr("sky unreadable: ", name)
+			continue
 		out[name] = {"u": sun.x, "v": sun.y, "mean": sum / (512.0 * 128.0), "horizon": [horizon.r, horizon.g, horizon.b]}
 		print(name, " ", out[name])
 	FileAccess.open("res://assets/dl/sky_info.json", FileAccess.WRITE).store_string(JSON.stringify(out))
