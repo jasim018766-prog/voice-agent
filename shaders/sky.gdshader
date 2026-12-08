@@ -26,10 +26,10 @@ vec3 computed(vec3 d) {
 	float day = smoothstep(-0.12, 0.18, s.y);
 	float dusk = (1.0 - smoothstep(0.0, 0.38, abs(s.y))) * smoothstep(-0.2, 0.0, s.y);
 	float up = clamp(d.y, 0.0, 1.0);
-	vec3 zenith = mix(vec3(0.003, 0.006, 0.016), vec3(0.08, 0.2, 0.45), day);
-	vec3 horizon = mix(vec3(0.012, 0.02, 0.038), vec3(0.5, 0.6, 0.72), day);
+	vec3 zenith = mix(vec3(0.014, 0.027, 0.065), vec3(0.08, 0.2, 0.45), day);
+	vec3 horizon = mix(vec3(0.055, 0.085, 0.145), vec3(0.5, 0.6, 0.72), day);
 	float toward = pow(max(dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(s.x, 0.0, s.z))), 0.0), 3.0);
-	horizon = mix(horizon, vec3(0.9, 0.36, 0.1), dusk * (0.35 + 0.65 * toward));
+	horizon = mix(horizon, vec3(1.3, 0.55, 0.18), dusk * (0.35 + 0.65 * toward));
 	vec3 col = mix(horizon, zenith, pow(up, 0.45));
 	float storm = smoothstep(0.55, 0.95, cover);
 	col = mix(col, vec3(0.2, 0.23, 0.27) * (0.1 + day), storm * 0.8);
@@ -47,7 +47,7 @@ vec3 computed(vec3 d) {
 		float a = texture(clouds, uv * 0.11 + vec2(drift)).r;
 		float n = a * 0.72 + texture(clouds, uv * 0.37 - vec2(drift * 1.7, 0.0)).r * 0.38;
 		float density = smoothstep(1.0 - cover * 0.85, 1.22 - cover * 0.6, n);
-		vec3 cloud = mix(vec3(0.016, 0.022, 0.036), vec3(0.78, 0.8, 0.84), day);
+		vec3 cloud = mix(vec3(0.05, 0.065, 0.1), vec3(0.78, 0.8, 0.84), day);
 		cloud = mix(cloud, vec3(0.95, 0.4, 0.18), dusk * (0.4 + 0.6 * toward));
 		cloud *= 0.55 + 0.6 * clamp(1.3 - a * 1.2, 0.0, 1.0);
 		col = mix(col, cloud, density * smoothstep(0.0, 0.12, d.y));

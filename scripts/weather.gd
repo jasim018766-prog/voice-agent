@@ -149,22 +149,30 @@ func update(delta: float, sim_delta: float, lon: float, lat: float, unix: float,
 	var dusk := (1.0 - smoothstep(0.0, 0.4, absf(dir.y))) * smoothstep(-0.2, 0.0, dir.y)
 	var storm := smoothstep(0.55, 0.95, cover)
 	var light_dir := dir
-	if dir.y < 0.02:
+	if dir.y < -0.07:
 		light_dir = Vector3(-dir.x, absf(dir.y) * 0.7 + 0.25, -dir.z).normalized()
-		sun.light_color = Color(0.55, 0.65, 0.9)
-		sun.light_energy = 0.18 * (1.0 - storm)
+		sun.light_color = Color(0.55, 0.68, 0.95)
+		sun.light_energy = 0.55 * (1.0 - storm * 0.7)
+	elif dir.y < 0.06:
+		# Twilight: low, warm glow from where the sun went down.
+		light_dir = Vector3(dir.x, 0.12, dir.z).normalized()
+		sun.light_color = Color(1.0, 0.58, 0.36)
+		sun.light_energy = 0.6 * (1.0 - storm * 0.7)
 	else:
 		sun.light_color = Color(1.0, 0.55, 0.28).lerp(Color(1.0, 0.95, 0.86), smoothstep(0.03, 0.4, dir.y))
 		sun.light_energy = smoothstep(0.0, 0.25, dir.y) * 1.5 * (1.0 - storm * 0.85) + 0.1
 	sun.basis = Basis.looking_at(-light_dir, Vector3.UP if absf(light_dir.y) < 0.99 else Vector3.FORWARD)
 	env.ambient_light_energy = lerpf(1.6, 0.95, daylight) + storm * 0.3
-	var horizon := Color(0.02, 0.032, 0.056).lerp(Color(0.55, 0.67, 0.78), daylight)
+	# After dark the sky alone is too weak to show the ship, so add a moonlit fill.
+	env.ambient_light_color = Color(0.2, 0.27, 0.42)
+	env.ambient_light_sky_contribution = lerpf(0.3, 1.0, daylight)
+	var horizon := Color(0.07, 0.1, 0.16).lerp(Color(0.55, 0.67, 0.78), daylight)
 	horizon = horizon.lerp(Color(0.85, 0.5, 0.28), dusk * 0.6).lerp(Color(0.22, 0.25, 0.29) * (0.1 + daylight), storm * 0.8)
 	env.fog_light_color = horizon
 	if not _skies.is_empty():
 		_photo_sky(delta, p.y, p.x, storm)
 	env.fog_depth_end = lerpf(far, 3500.0, storm)
-	env.tonemap_exposure = lerpf(1.25, 0.92, daylight)
+	env.tonemap_exposure = lerpf(1.7, 0.92, daylight)
 	_sky_timer -= delta
 	if _sky_timer <= 0.0 or _sun_dir.distance_to(dir) > 0.04:
 		_sky_timer = 2.0

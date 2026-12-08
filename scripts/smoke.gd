@@ -31,7 +31,7 @@ func _settle() -> void:
 
 func _shot(name: String) -> void:
 	get_viewport().disable_3d = false
-	for i in 4:
+	for i in 16:  # let the sky reflection catch up
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("res://ci_out/%s.jpg" % name, 0.9)
