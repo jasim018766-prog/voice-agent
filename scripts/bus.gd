@@ -82,6 +82,8 @@ func _physics_process(dt: float) -> void:
 
 	var np := position + forward() * speed * dt
 	if _hits(np):
+		if OS.get_cmdline_user_args().has("--smoke") and absf(speed) > 0.5:
+			print("HIT at %.1f,%.1f yaw=%.2f speed=%.1f" % [position.x, position.z, yaw, speed])
 		speed = -speed * 0.25
 	else:
 		position = np

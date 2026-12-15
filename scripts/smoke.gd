@@ -15,11 +15,11 @@ func _wait(seconds: float, draw := false) -> void:
 		t += get_process_delta_time()
 
 func _shot(name: String) -> void:
-	if DisplayServer.get_name() == "headless":
-		return
 	get_viewport().disable_3d = false
 	for i in 6:
 		await get_tree().process_frame
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("res://ci_out/%s.jpg" % name, 0.9)
 	print("shot ", name)
@@ -46,6 +46,10 @@ func _drive(seconds: float) -> void:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 		if int(t * 4.0) % 20 == 0 and int((t - get_process_delta_time()) * 4.0) % 20 != 0:
+			for c in main.traffic._cars:
+				var nd: Node3D = c["node"]
+				if nd.visible and nd.global_position.distance_to(bus.position) < 16.0:
+					print("  near kind=%d rad=%.1f ghost=%.1f wait=%.1f stuck=%.1f speed=%.1f base=%.1f pos=%s bus=%s" % [c["kind"], c["rad"], c["ghost"], c["wait"], c["stuck"], c["speed"], c["base"], nd.position, bus.position])
 			print("t=%.0f speed=%.1f s=%.0f err=%.2f steer=%.2f" % [t, bus.speed, s, err, bus.t_steer])
 	bus.t_steer = 0.0
 	bus.t_gas = 0.0

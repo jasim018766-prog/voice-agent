@@ -2,7 +2,7 @@ class_name Traffic
 extends Node3D
 # Cars, CNG three-wheelers, rickshaws, trucks and buses that drive along the real roads (on the left).
 
-const COUNT := 48
+const COUNT := 40
 const KEEP := 380.0
 
 var world: World
@@ -144,8 +144,9 @@ func _physics_process(dt: float) -> void:
 				c["t"] = 0.0
 		_place(c)
 		# bump with the player's bus
-		if dist < 9.0 and c["ghost"] <= 0.0:
+		if dist < 9.0 and c["ghost"] <= 0.0 and c["wait"] <= 0.0:
 			var local := bus.global_transform.affine_inverse() * n.global_position
 			if absf(local.x) < 1.25 + 1.0 and absf(local.z) < Bus.BUS_LEN * 0.5 + float(c["rad"]) * 0.5:
-				bus.speed *= 0.6
-				c["wait"] = 1.5
+				bus.speed *= 0.7
+				c["wait"] = 1.0
+				c["ghost"] = 2.5
