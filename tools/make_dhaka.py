@@ -137,8 +137,9 @@ for oneway_mode in (True, False):  # second pass ignores one-way rules if no rou
     for w in ways:
         tags = w.get("tags", {})
         kind = KIND.get(tags.get("highway", ""))
-        ids = w.get("nodes", [])
         pts = way_pts(w)
+        # Shared nodes have identical coordinates, so the rounded position serves as the node id.
+        ids = [(round(g["lat"], 7), round(g["lon"], 7)) for g in w.get("geometry", [])]
         if not kind or kind not in COST or len(ids) != len(pts) or len(ids) < 2:
             continue
         if too_high(tags, plen(pts)):
@@ -193,7 +194,10 @@ for oneway_mode in (True, False):  # second pass ignores one-way rules if no rou
             path.append(prev[path[-1]])
         return path[::-1]
 
+    print("graph: %d nodes, %d with edges (oneway=%s)" % (len(nodes), len(adj), oneway_mode))
     snapped = [nearest(proj(la, lo)) for _, la, lo in WAYPOINTS]
+    if None in snapped:
+        raise SystemExit("no road graph could be built from the Overpass answer")
     full, stop_at = [], []
     ok = True
     for i in range(len(snapped) - 1):
