@@ -1,0 +1,28 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+Vulkan 1.4.354 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 22.1.2, 256 bits)
+
+buildings: 1614 from OpenStreetMap, 1638 generated to fill the gaps
+PASS roads loaded: 453
+PASS buildings loaded: 3252
+PASS route length 7493 m
+PASS four stops
+shot 00_start
+shot 01_cockpit
+t=5 speed=8.0 s=29 err=-0.03 steer=-0.06
+  near kind=4 rad=2.5 ghost=0.0 wait=0.0 stuck=0.0 speed=3.1 base=5.3 pos=(903.1389, 0.0, -2620.535) bus=(899.2884, 0.0, -2618.409)
+t=10 speed=8.1 s=70 err=0.00 steer=0.01
+t=15 speed=8.0 s=110 err=-0.02 steer=-0.03
+  near kind=5 rad=5.5 ghost=0.0 wait=0.0 stuck=0.0 speed=7.3 base=7.3 pos=(831.2199, 0.0, -2626.292) bus=(819.1201, 0.0, -2624.457)
+t=20 speed=8.0 s=150 err=-0.00 steer=-0.00
+t=25 speed=8.0 s=190 err=0.00 steer=0.00
+t=30 speed=8.1 s=231 err=0.00 steer=0.00
+t=35 speed=8.1 s=270 err=0.00 steer=0.00
+t=40 speed=8.1 s=311 err=-0.00 steer=-0.01
+PASS autopilot moved 311 m along the road
+shot 02_driving
+shot 03_route_700
+shot 03_route_1800
+shot 03_route_2900
+shot 03_route_4200
+PASS boarding at a stop earns money (260)
+SMOKE DONE failures=0
