@@ -83,7 +83,8 @@ func _place(c: Dictionary) -> void:
 	var p := a.lerp(b, c["t"])
 	var f := Vector3(dv.x, 0.0, dv.y)
 	var left := Vector3.UP.cross(f)
-	var pos := Vector3(p.x, 0.0, p.y) + left * c["off"]
+	var off: float = c["off"]
+	var pos := Vector3(p.x, 0.0, p.y) + left * off
 	var n: Node3D = c["node"]
 	n.visible = true
 	n.position = pos

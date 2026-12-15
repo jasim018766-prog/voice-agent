@@ -28,6 +28,8 @@ func _ready() -> void:
 	if not world.load_data():
 		push_error("map data missing")
 		print("FAIL map data missing")
+		if testing:
+			get_tree().quit(1)
 		return
 	world.build()
 	bus = Bus.new()

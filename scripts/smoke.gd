@@ -15,6 +15,8 @@ func _wait(seconds: float, draw := false) -> void:
 		t += get_process_delta_time()
 
 func _shot(name: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	get_viewport().disable_3d = false
 	for i in 6:
 		await get_tree().process_frame
@@ -38,11 +40,13 @@ func _drive(seconds: float) -> void:
 		var to := target - bus.pos2()
 		var f := Vector2(bus.forward().x, bus.forward().z)
 		var err := f.angle_to(to)
-		bus.t_steer = clampf(-err * 1.8, -1.0, 1.0)
+		bus.t_steer = clampf(err * 1.8, -1.0, 1.0)
 		bus.t_gas = 1.0 if bus.speed < 8.0 else 0.0
 		bus.t_brk = 0.0
 		await get_tree().process_frame
 		t += get_process_delta_time()
+		if int(t * 4.0) % 20 == 0 and int((t - get_process_delta_time()) * 4.0) % 20 != 0:
+			print("t=%.0f speed=%.1f s=%.0f err=%.2f steer=%.2f" % [t, bus.speed, s, err, bus.t_steer])
 	bus.t_steer = 0.0
 	bus.t_gas = 0.0
 
@@ -61,7 +65,7 @@ func _run() -> void:
 	m.cockpit = false
 	var p0: Vector2 = m.bus.pos2()
 	await _drive(40.0)
-	var moved := m.bus.pos2().distance_to(p0)
+	var moved: float = m.bus.pos2().distance_to(p0)
 	_check(moved > 150.0, "autopilot moved %.0f m along the road" % moved)
 	m.snap_camera()
 	await _wait(0.3, true)
@@ -75,6 +79,6 @@ func _run() -> void:
 	# boarding at the first stop
 	m.place_bus(m.world.stops[1]["s"] - 5.0)
 	await _wait(2.5)
-	_check(m.money > 0 or m.next_stop > 1, "boarding at a stop earns money (%d)" % m.money)
+	_check(m.money > 0, "boarding at a stop earns money (%d)" % m.money)
 	print("SMOKE DONE failures=%d" % failures)
 	get_tree().quit()

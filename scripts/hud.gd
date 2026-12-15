@@ -5,6 +5,7 @@ extends Control
 var main: Node
 var font: Font
 var wheel_angle := 0.0
+var _was_steering := false
 var _touches := {}
 var _wheel_start := 0.0
 var _wheel_base := 0.0
@@ -83,7 +84,7 @@ func _input(e: InputEvent) -> void:
 			_touches.erase(e.index)
 	elif e is InputEventScreenDrag:
 		if _touches.get(e.index, "") == "wheel":
-			var a := (e.position - _wheel_c()).angle()
+			var a: float = (e.position - _wheel_c()).angle()
 			wheel_angle = clampf(_wheel_base + angle_difference(_wheel_start, a), -2.4, 2.4)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_C:
@@ -98,7 +99,9 @@ func _process(dt: float) -> void:
 			holding = true
 	if not holding:
 		wheel_angle = move_toward(wheel_angle, 0.0, 5.0 * dt)
-	main.bus.t_steer = clampf(wheel_angle / 1.6, -1.0, 1.0)
+	if holding or wheel_angle != 0.0 or _was_steering:
+		main.bus.t_steer = clampf(wheel_angle / 1.6, -1.0, 1.0)
+	_was_steering = holding or wheel_angle != 0.0
 	queue_redraw()
 
 func _text(s: String, p: Vector2, sz: int, col := Color.WHITE, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
