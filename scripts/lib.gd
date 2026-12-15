@@ -13,6 +13,17 @@ static func mat(color: Color, rough := 0.8, metal := 0.0) -> StandardMaterial3D:
 		_cache[key] = m
 	return _cache[key]
 
+static func glass() -> StandardMaterial3D:
+	if not _cache.has("glass"):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.12, 0.2, 0.28, 0.32)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 0.05
+		m.metallic = 0.3
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_cache["glass"] = m
+	return _cache["glass"]
+
 static func glow(color: Color, energy := 2.0) -> StandardMaterial3D:
 	var key := "glow_%s_%s" % [color.to_html(), energy]
 	if not _cache.has(key):

@@ -50,7 +50,7 @@ func _make(i: int) -> Dictionary:
 			Lib.box(n, Vector3(2.5, 2.7, 9.5), Vector3(0, 1.8, 0), Lib.mat(col2, 0.5, 0.1))
 			Lib.box(n, Vector3(2.52, 0.8, 8.2), Vector3(0, 2.1, 0.3), Lib.mat(Color(0.1, 0.15, 0.2), 0.1, 0.5))
 			speed = _rng.randf_range(6.0, 10.0)
-	return {"node": n, "kind": kind, "pts": PackedVector2Array(), "i": 0, "t": 0.0, "dir": 1, "speed": speed, "base": speed, "off": 2.0, "wait": 0.0, "rad": 2.5 if kind != 5 else 5.5}
+	return {"node": n, "kind": kind, "pts": PackedVector2Array(), "i": 0, "t": 0.0, "dir": 1, "speed": speed, "base": speed, "off": 2.0, "wait": 0.0, "stuck": 0.0, "ghost": 0.0, "rad": 2.5 if kind != 5 else 5.5}
 
 func _respawn(c: Dictionary) -> void:
 	var center := bus.pos2()
@@ -112,8 +112,16 @@ func _physics_process(dt: float) -> void:
 		var spd: float = c["base"]
 		var dv := Vector2(-sin(n.rotation.y), -cos(n.rotation.y))
 		var rel := bp - p2
-		if dist < 16.0 and rel.dot(dv) > 0.0 and absf(rel.cross(dv)) < 3.2:
+		c["ghost"] = maxf(0.0, c["ghost"] - dt)
+		var yielding: bool = dist < 16.0 and rel.dot(dv) > 0.0 and absf(rel.cross(dv)) < 3.2 and c["ghost"] <= 0.0
+		if yielding:
 			spd = 0.0
+			c["stuck"] += dt
+			if c["stuck"] > 3.0:   # never block the player for long: drive through for a while
+				c["ghost"] = 6.0
+				c["stuck"] = 0.0
+		else:
+			c["stuck"] = 0.0
 		c["speed"] = move_toward(c["speed"], spd, 8.0 * dt)
 		c["wait"] = maxf(0.0, c["wait"] - dt)
 		var step: float = c["speed"] * dt * (0.0 if c["wait"] > 0.0 else 1.0)
@@ -136,7 +144,7 @@ func _physics_process(dt: float) -> void:
 				c["t"] = 0.0
 		_place(c)
 		# bump with the player's bus
-		if dist < 9.0:
+		if dist < 9.0 and c["ghost"] <= 0.0:
 			var local := bus.global_transform.affine_inverse() * n.global_position
 			if absf(local.x) < 1.25 + 1.0 and absf(local.z) < Bus.BUS_LEN * 0.5 + float(c["rad"]) * 0.5:
 				bus.speed *= 0.6

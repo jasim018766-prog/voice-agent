@@ -118,7 +118,7 @@ func _build() -> void:
 	var cream := Lib.mat(Color(0.93, 0.87, 0.70), 0.5, 0.05)
 	var green := Lib.mat(Color(0.05, 0.42, 0.25), 0.5, 0.1)
 	var dark := Lib.mat(Color(0.05, 0.05, 0.06), 0.7)
-	var glass := Lib.mat(Color(0.10, 0.16, 0.22), 0.08, 0.5)
+	var glass := Lib.glass()
 	var chrome := Lib.mat(Color(0.75, 0.75, 0.78), 0.25, 0.9)
 	var rubber := Lib.mat(Color(0.04, 0.04, 0.045), 0.9)
 	var hl := Lib.glow(Color(1.0, 0.95, 0.75), 2.5)

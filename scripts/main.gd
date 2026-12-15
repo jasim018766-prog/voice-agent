@@ -123,7 +123,7 @@ func restart_route() -> void:
 	snap_camera()
 
 func _process(dt: float) -> void:
-	if bus == null:
+	if bus == null or cam == null:
 		return
 	progress = world.nearest_s(bus.pos2())
 	_update_stops(dt)
@@ -168,7 +168,7 @@ func _update_stops(dt: float) -> void:
 func _update_camera(dt: float) -> void:
 	var f := bus.forward()
 	if cockpit:
-		cam.global_transform = bus.global_transform * Transform3D(Basis(), Vector3(0.62, 2.55, -4.1))
+		cam.global_transform = bus.global_transform * Transform3D(Basis(), Vector3(0.62, 2.15, -3.9))
 		cam.fov = 78.0
 	else:
 		cam.fov = 68.0

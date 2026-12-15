@@ -123,14 +123,14 @@ func _draw() -> void:
 	var stops: Array = main.world.stops
 	_panel(Rect2(size.x * 0.5 - 330 * u, 24 * u, 660 * u, 118 * u))
 	if main.finished:
-		_text("যাত্রা শেষ! মোট আয় ৳%d" % main.money, Vector2(size.x * 0.5, 96 * u), int(46 * u), Color(1, 0.85, 0.3), HORIZONTAL_ALIGNMENT_CENTER, 640 * u)
+		_text("যাত্রা শেষ! মোট আয় ৳%d" % main.money, Vector2(size.x * 0.5 - 320 * u, 96 * u), int(46 * u), Color(1, 0.85, 0.3), HORIZONTAL_ALIGNMENT_CENTER, 640 * u)
 	else:
 		var st: Dictionary = stops[main.next_stop]
 		var rem: float = maxf(0.0, st["s"] - main.progress)
 		_text("পরবর্তী স্টপ", Vector2(size.x * 0.5 - 310 * u, 66 * u), int(28 * u), Color(0.75, 0.85, 0.95))
 		_text(st["name"], Vector2(size.x * 0.5 - 310 * u, 116 * u), int(50 * u), Color(1, 0.85, 0.3))
 		var dtxt := ("%d মি" % int(rem)) if rem < 1000.0 else ("%.1f কিমি" % (rem / 1000.0))
-		_text(dtxt, Vector2(size.x * 0.5 + 310 * u, 116 * u), int(46 * u), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 300 * u)
+		_text(dtxt, Vector2(size.x * 0.5 + 10 * u, 116 * u), int(46 * u), Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 310 * u)
 	# route progress bar
 	var bw := 640.0 * u
 	var bx := size.x * 0.5 - bw * 0.5
@@ -154,7 +154,7 @@ func _draw() -> void:
 	_draw_minimap(u)
 	# message
 	if main.message_t > 0.0:
-		_text(main.message, Vector2(size.x * 0.5, size.y * 0.32), int(52 * u), Color(1, 0.95, 0.6), HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.8)
+		_text(main.message, Vector2(size.x * 0.1, size.y * 0.32), int(52 * u), Color(1, 0.95, 0.6), HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.8)
 
 func _panel(r: Rect2) -> void:
 	draw_rect(r, Color(0.04, 0.06, 0.09, 0.55))
@@ -162,7 +162,7 @@ func _panel(r: Rect2) -> void:
 func _round_button(c: Vector2, r: float, label: String) -> void:
 	draw_circle(c, r, Color(0.04, 0.06, 0.09, 0.6))
 	draw_arc(c, r, 0, TAU, 32, Color(1, 1, 1, 0.7), 3.0)
-	_text(label, c + Vector2(0, r * 0.2), int(r * 0.6), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0)
+	_text(label, c + Vector2(-r, r * 0.2), int(r * 0.5), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0)
 
 func _pedal(r: Rect2, label: String, col: Color, down: bool) -> void:
 	var c := col.darkened(0.35) if down else col
@@ -172,7 +172,7 @@ func _pedal(r: Rect2, label: String, col: Color, down: bool) -> void:
 	for i in 5:
 		var y := r.position.y + r.size.y * (0.18 + 0.15 * i)
 		draw_line(Vector2(r.position.x + 18, y), Vector2(r.end.x - 18, y), Color(0, 0, 0, 0.35), 4.0)
-	_text(label, Vector2(r.position.x + r.size.x * 0.5, r.end.y - 16), int(r.size.x * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	_text(label, Vector2(r.position.x, r.end.y - 16), int(r.size.x * 0.22), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
 func _draw_wheel() -> void:
 	var c := _wheel_c()

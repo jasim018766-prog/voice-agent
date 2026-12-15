@@ -56,7 +56,7 @@ func _ground() -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(14000, 14000)
 	mi.mesh = pm
-	mi.material_override = Lib.mat(Color(0.36, 0.38, 0.29), 1.0)
+	mi.material_override = Lib.mat(Color(0.43, 0.42, 0.35), 1.0)
 	mi.position.y = -0.02
 	add_child(mi)
 
@@ -132,27 +132,18 @@ const PALETTE := [
 
 func _build_buildings() -> void:
 	var chunks := {}
-	var sh: Shader = load("res://shaders/facade.gdshader")
 	var mat := ShaderMaterial.new()
-	mat.shader = sh
+	mat.shader = load("res://shaders/facade.gdshader")
+	_index_roads()
 	for b in _buildings:
 		var pts := PackedVector2Array()
 		for p in b["p"]:
 			pts.append(Vector2(p[0], p[1]))
-		if pts.size() < 3:
-			continue
-		var h: float = b["h"]
-		var c := pts[0]
-		var key := Vector2i(int(floor(c.x / 250.0)), int(floor(c.y / 250.0)))
-		if not chunks.has(key):
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			chunks[key] = {"st": st, "n": 0}
-		var rec: Dictionary = chunks[key]
-		var col: Color = PALETTE[int(Lib.hash2(c.x, c.y) * PALETTE.size()) % PALETTE.size()]
-		rec["n"] = _extrude(rec["st"], rec["n"], pts, h, col)
-		_register(pts)
-		building_count += 1
+		if pts.size() >= 3:
+			_add_building(chunks, pts, b["h"])
+	var osm := building_count
+	_fill_city(chunks)
+	print("buildings: %d from OpenStreetMap, %d generated to fill the gaps" % [osm, building_count - osm])
 	for key in chunks:
 		var mesh: ArrayMesh = (chunks[key]["st"] as SurfaceTool).commit()
 		mesh.surface_set_material(0, mat)
@@ -161,6 +152,101 @@ func _build_buildings() -> void:
 		mi.visibility_range_end = 700.0
 		add_child(mi)
 
+func _add_building(chunks: Dictionary, pts: PackedVector2Array, h: float) -> void:
+	var c := pts[0]
+	var key := Vector2i(int(floor(c.x / 250.0)), int(floor(c.y / 250.0)))
+	if not chunks.has(key):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		chunks[key] = {"st": st, "n": 0}
+	var rec: Dictionary = chunks[key]
+	var col: Color = PALETTE[int(Lib.hash2(c.x, c.y) * PALETTE.size()) % PALETTE.size()]
+	rec["n"] = _extrude(rec["st"], rec["n"], pts, h, col)
+	_register(pts)
+	building_count += 1
+
+# --- road index (for placing generated buildings clear of roads) ---------------------------
+var _road_grid := {}
+
+func _index_roads() -> void:
+	for r in roads:
+		var pts: PackedVector2Array = r["p"]
+		var hw: float = r["w"] * 0.5
+		for i in range(pts.size() - 1):
+			var a := pts[i]
+			var b := pts[i + 1]
+			var rec := [a, b, hw]
+			var mn := Vector2(minf(a.x, b.x), minf(a.y, b.y)) - Vector2(hw, hw)
+			var mx := Vector2(maxf(a.x, b.x), maxf(a.y, b.y)) + Vector2(hw, hw)
+			for cx in range(int(floor(mn.x / CELL)), int(floor(mx.x / CELL)) + 1):
+				for cz in range(int(floor(mn.y / CELL)), int(floor(mx.y / CELL)) + 1):
+					var k := Vector2i(cx, cz)
+					if not _road_grid.has(k):
+						_road_grid[k] = []
+					_road_grid[k].append(rec)
+
+func road_clear(p: Vector2, margin: float) -> bool:
+	var k := Vector2i(int(floor(p.x / CELL)), int(floor(p.y / CELL)))
+	if not _road_grid.has(k):
+		return true
+	for rec in _road_grid[k]:
+		var a: Vector2 = rec[0]
+		var ab: Vector2 = rec[1] - a
+		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		if p.distance_to(a + ab * t) < float(rec[2]) + margin:
+			return false
+	return true
+
+func _near_route(p: Vector2, limit: float) -> bool:
+	for i in range(0, route.size(), 1):
+		if p.distance_squared_to(route[i]) < limit * limit:
+			return true
+	return false
+
+# OpenStreetMap has few buildings here, so add blocks along the streets the way Dhaka really is: dense mid-rises.
+func _fill_city(chunks: Dictionary) -> void:
+	var made := 0
+	for r in roads:
+		if made >= 7000:
+			break
+		var kind: String = r["k"]
+		if kind == "v":
+			continue
+		var pts: PackedVector2Array = r["p"]
+		var hw: float = r["w"] * 0.5
+		for i in range(pts.size() - 1):
+			var a := pts[i]
+			var b := pts[i + 1]
+			var seg := a.distance_to(b)
+			if seg < 1.0:
+				continue
+			var d := (b - a) / seg
+			var nrm := Vector2(-d.y, d.x)
+			var t := 3.0
+			while t < seg:
+				var base := a + d * t
+				var lot := 13.0 + Lib.hash2(base.x * 1.3, base.y) * 12.0
+				var depth := 14.0 + Lib.hash2(base.y, base.x * 0.7) * 10.0
+				if _near_route(base, 260.0):
+					for side in [-1.0, 1.0]:
+						var setback := 3.5 + Lib.hash2(base.x + side, base.y) * 4.0
+						var c: Vector2 = base + nrm * side * (hw + setback + depth * 0.5)
+						var hx := d * (lot * 0.46)
+						var hz := nrm * (depth * 0.5)
+						var quad := PackedVector2Array([c - hx - hz, c + hx - hz, c + hx + hz, c - hx + hz])
+						var ok := Lib.hash2(c.x, c.y * 1.7) < 0.9
+						if ok:
+							for q in quad:
+								if blocked(q) or not road_clear(q, 1.5):
+									ok = false
+									break
+						if ok and not blocked(c):
+							var hv := Lib.hash2(c.x * 0.37, c.y * 0.91)
+							var h := 9.0 + hv * hv * (36.0 if kind != "r" else 18.0)
+							_add_building(chunks, quad, h)
+							made += 1
+				t += lot
+	
 func _extrude(st: SurfaceTool, base: int, pts: PackedVector2Array, h: float, col: Color) -> int:
 	var n := pts.size()
 	var area := 0.0
