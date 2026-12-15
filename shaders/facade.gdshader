@@ -1,34 +1,43 @@
 shader_type spatial;
-// City and office blocks: window grid with reflective glass, lit at night.
+render_mode cull_disabled;
+// Walls: UV.x = metres along the wall, UV.y = metres above the ground. Roofs have UV.y < -0.5.
+uniform float floor_h = 3.2;
+uniform float bay_w = 3.1;
+varying vec3 wp;
 
-uniform vec3 wall : source_color = vec3(0.6);
-uniform float night = 0.0;
-uniform float glassy = 0.45;
-uniform sampler2D grime_noise : filter_linear_mipmap, repeat_enable;
-
-varying vec3 op;
-varying vec3 on;
+float hs(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
 void vertex() {
-	op = VERTEX;
-	on = NORMAL;
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
-	float along = abs(on.x) > abs(on.z) ? op.z : op.x;
-	float upright = step(abs(on.y), 0.5);
-	vec2 cell = vec2(along / 3.2, op.y / 3.5);
-	vec2 f = fract(cell);
-	float pane = step(0.5 - glassy, f.x) * step(f.x, 0.5 + glassy) * step(0.3, f.y) * step(f.y, 0.86) * upright;
-	// Far away the grid is finer than a pixel: use its average instead of shimmering.
-	float blur = smoothstep(0.25, 0.7, max(fwidth(cell.x), fwidth(cell.y)));
-	pane = mix(pane, glassy * 1.12 * upright, blur);
-	float h = fract(sin(dot(floor(cell), vec2(127.1, 311.7))) * 43758.5453);
-	float stain = texture(grime_noise, vec2(along, op.y * 0.25) / 19.0).r;
-	vec3 c = wall * (0.7 + 0.5 * stain) * (1.0 - 0.18 * step(f.y, 0.07) * upright * (1.0 - blur));
-	vec3 glass = vec3(0.015, 0.028, 0.04) * (0.6 + h);
-	ALBEDO = mix(c, glass, pane);
-	ROUGHNESS = mix(0.85, 0.06, pane);
-	METALLIC = pane * 0.55;
-	EMISSION = vec3(1.0, 0.72, 0.38) * pane * mix(step(0.62, h), 0.38, blur) * night * (0.7 + h);
+	vec3 base = COLOR.rgb;
+	if (UV.y < -0.5) {
+		float g = hs(floor(wp.xz * 3.0));
+		ALBEDO = vec3(0.42, 0.41, 0.39) * (0.8 + 0.4 * g) + base * 0.15;
+		ROUGHNESS = 0.95;
+	} else {
+		vec2 cell = vec2(UV.x / bay_w, UV.y / floor_h);
+		vec2 id = floor(cell);
+		vec2 f = fract(cell);
+		float rnd = hs(id + floor(wp.xz * 0.5));
+		float grime = hs(floor(wp.xz * 2.0) + id) * 0.12 + 0.88 - clamp(UV.y * 0.004, 0.0, 0.08);
+		vec3 wall = base * grime;
+		float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.28, f.y) * step(f.y, 0.82);
+		float ground = step(UV.y, floor_h * 0.95);        // shop fronts on the ground floor
+		float on = win * (1.0 - ground * 0.0);
+		vec3 glass = mix(vec3(0.08, 0.11, 0.15), vec3(0.34, 0.42, 0.5), rnd);
+		if (ground > 0.5) {
+			// metal shutters / shop fronts
+			vec3 shop = mix(vec3(0.35, 0.36, 0.38), vec3(0.62, 0.3, 0.2), step(0.7, rnd));
+			wall = mix(wall, shop, step(0.12, f.x) * step(f.x, 0.88) * step(0.1, f.y) * step(f.y, 0.9));
+			on = 0.0;
+		}
+		float sill = step(f.y, 0.28) * step(0.22, f.y + 0.06) * 0.0;
+		ALBEDO = mix(wall, glass, on);
+		ROUGHNESS = mix(0.9, 0.25, on);
+		METALLIC = on * 0.2;
+		SPECULAR = 0.35;
+	}
 }

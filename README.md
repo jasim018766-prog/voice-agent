@@ -1,40 +1,6 @@
-# সমুদ্র বাণিজ্য (Sea Trader) — আন্তর্জাতিক কার্গো জাহাজ সিমুলেটর
+# BD Bus Driver
 
-Android ৩ডি জাহাজ গেম, Godot 4 দিয়ে তৈরি। আসল বিশ্ব মানচিত্রে আসল বন্দরের মধ্যে পণ্য পরিবহন।
+Android 3D bus game on the real streets of Dhaka (Mohakhali → Farmgate → Karwan Bazar → Shahbag). Built with Godot 4.
 
-## ফোনে ইনস্টল
-1. এই রিপোর **Releases** অংশে যান।
-2. সবচেয়ে নতুন বিল্ড থেকে `SeaTrader.apk` ডাউনলোড করুন।
-3. ফাইলটা খুলুন, "Install unknown apps" অনুমতি চাইলে দিন।
-4. নতুন বিল্ড ইনস্টল না হলে পুরনোটা আগে আনইনস্টল করুন (প্রতিটা টেস্ট বিল্ডের সাইনিং কী আলাদা)।
-
-## কীভাবে খেলবেন
-1. **কার্গো অফিস** থেকে একটা চুক্তি নিন।
-2. ডান দিকের **ইঞ্জিন টেলিগ্রাফ** সামনে দিন, বাঁ দিকের **হুইল** ঘুরিয়ে চালান।
-3. বন্দর থেকে বের হয়ে **অটো পাইলট** চালু করুন, **▶▶** দিয়ে সময় দ্রুত করুন (×3000 পর্যন্ত)।
-4. গন্তব্যে সবুজ বার্থে জাহাজ থামান (বোনাস), অথবা পাইলট টাগ ডাকুন।
-
-## যা আছে
-- ১৯টা আন্তর্জাতিক বন্দর, আসল শিপিং লেন (সুয়েজ, মালাক্কা ইত্যাদি), আসল উপকূলরেখা
-- কনটেইনার জাহাজ, তেল ট্যাঙ্কার, বাল্ক ক্যারিয়ার
-- ঢেউ, ফেনা, ওয়েক, জাহাজের অবস্থান ও সময় অনুযায়ী দিন-রাত, মেঘ, ঝড়-বৃষ্টি
-- হুইল, টেলিগ্রাফ, রাডার, ইলেকট্রনিক চার্ট, কম্পাস, বো থ্রাস্টার, নোঙর, হর্ন, সার্চ লাইট
-- ৫টা ক্যামেরা, অন্য জাহাজ, টাকা-পয়সা ও সেভ, বাংলা ও English
-
-## সীমাবদ্ধতা
-- গভীরতা (depth) আনুমানিক; আসল সমুদ্রতলের ডেটা নেই।
-- বন্দরের জেটি ও শহর গেমের নিজের বানানো, আসল বন্দরের নকশা নয়। কিছু বন্দর (যেমন হামবুর্গ) নদীর মোহনায় রাখা।
-- উপকূল প্রায় ২০০ মিটার সূক্ষ্মতায় আঁকা। আবহাওয়া কাল্পনিক। আসল নেভিগেশনের জন্য নয়।
-
-## ডেটা ও কৃতিত্ব
-- Coastline: [Natural Earth](https://www.naturalearthdata.com), public domain (via `world-atlas`)
-- Shipping lanes: [searoute](https://pypi.org/project/searoute/), Apache-2.0
-- Skies and textures: [Poly Haven](https://polyhaven.com), CC0 (downloaded at build time)
-- Water normal map: [three.js](https://github.com/mrdoob/three.js), MIT
-- Font: Noto Sans Bengali, SIL Open Font License
-- Engine: [Godot](https://godotengine.org), MIT
-- `data/` ফোল্ডার `tools/make_data.py` দিয়ে তৈরি।
-
-## পুরনো কোড
-- বাস সিমুলেটর: `bus-sim-backup` ব্রাঞ্চ
-- Voice Agent অ্যাপ: `voice-agent-backup` ব্রাঞ্চ
+Map data © OpenStreetMap contributors (ODbL). Roads and building footprints are downloaded by `tools/make_dhaka.py`.
+Older projects: branches `ship-sim-backup` (Sea Trader), `bus-sim-backup`, `voice-agent-backup`.
